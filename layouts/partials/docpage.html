@@ -1,0 +1,57 @@
+{{- /* One documentation page of a Modelica class (front matter from tools/json2hugo.py). */ -}}
+{{- $p := .Params -}}
+<div class="container py-5 doc-page">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb">
+    {{- range .Ancestors.Reverse }}{{ if ne .Kind "home" }}<li class="breadcrumb-item"><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>{{ end }}{{ end }}
+    <li class="breadcrumb-item active" aria-current="page">{{ .Title }}</li>
+  </ol></nav>
+  <div class="d-flex justify-content-between align-items-start gap-4">
+    <div>
+      <h1>{{ .Title }} <small class="text-muted fs-5">{{ $p.classKind }}</small></h1>
+      <p class="text-muted"><code>{{ $p.fullname }}</code>
+        {{ with $p.source }}&nbsp;·&nbsp;<a href="{{ . }}">source</a>{{ end }}</p>
+    </div>
+    {{ with $p.icon }}<img src="{{ . }}" alt="Icon of {{ $.Title }}" title="Icon of {{ $.Title }}" style="width:180px;height:120px;object-fit:contain;flex:none;display:block;margin:0;max-width:none;background:#fff;border-radius:6px;padding:6px">{{ end }}
+  </div>
+  {{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}
+  {{ with $p.shortOf }}<p>Defined as {{ with $p.shortOfLink }}<a href="{{ . }}"><code>{{ $p.shortOf }}</code></a>{{ else }}<code>{{ . }}</code>{{ end }}</p>{{ end }}
+  {{ with $p.extends }}<p>Extends {{ range $i, $e := . }}{{ if $i }}, {{ end }}{{ with $e.link }}<a href="{{ . }}"><code>{{ $e.name }}</code></a>{{ else }}<code>{{ $e.name }}</code>{{ end }}{{ end }}</p>{{ end }}
+
+  <div class="doc-info">{{ .Content }}</div>
+
+  {{ if .IsSection }}
+  <h2 class="mt-4">Contents</h2>
+  <table class="table table-sm">
+    <thead><tr><th></th><th>Name</th><th>Kind</th><th>Description</th></tr></thead>
+    <tbody>
+    {{- range .Pages.ByWeight }}
+      <tr><td style="width:56px">{{ with .Params.icon }}<img src="{{ . }}" alt="" loading="lazy" style="width:48px;height:32px;object-fit:contain;display:inline-block;margin:0;max-width:none">{{ end }}</td><td><a href="{{ .RelPermalink }}">{{ .Title }}</a></td><td>{{ .Params.classKind }}</td><td>{{ .Description }}</td></tr>
+    {{- end }}
+    </tbody>
+  </table>
+  {{ end }}
+
+  {{- $public := where $p.components "protected" false }}
+  {{- $groups := slice
+      (dict "title" "Parameters" "rows" (where $public "prefix" "in" (slice "parameter" "final parameter" "constant")))
+      (dict "title" "Inputs" "rows" (where $public "prefix" "input"))
+      (dict "title" "Outputs" "rows" (where $public "prefix" "output")) }}
+  {{- $shown := slice }}
+  {{- range $groups }}{{ $shown = $shown | append .rows }}{{ end }}
+  {{- $rest := slice }}
+  {{- range $public }}{{ if not (in $shown .) }}{{ $rest = $rest | append . }}{{ end }}{{ end }}
+  {{- $groups = $groups | append (dict "title" "Components and variables" "rows" $rest) }}
+  {{- range $groups }}{{ if .rows }}
+  <h2 class="mt-4">{{ .title }}</h2>
+  <table class="table table-sm">
+    <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
+    <tbody>
+    {{- range $r := .rows }}
+      <tr><td><code>{{ $r.name }}{{ if $r.array }}[…]{{ end }}</code>{{ with $r.prefix }} <small class="text-muted">{{ . }}</small>{{ end }}</td>
+          <td>{{ with $r.link }}<a href="{{ . }}"><code>{{ $r.type }}</code></a>{{ else }}<code>{{ $r.type }}</code>{{ end }}</td>
+          <td>{{ $r.description }}</td></tr>
+    {{- end }}
+    </tbody>
+  </table>
+  {{ end }}{{ end }}
+</div>

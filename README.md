@@ -16,7 +16,7 @@ Status: work in progress, not published yet.
 | `content/tests/_content.gotmpl` | Hugo content adapter: one page per ModCheck case |
 | `tools/build.sh` | the build, used locally and in CI |
 | `tools/import_report.py` | imports a ModCheck `HtmlReports` bundle |
-| `.github/workflows/site.yml` | builds on push and pull request; deploys on manual run or library-release dispatch |
+| `.github/workflows/site.yml` | builds on push and pull request; deploys on a manual run with `deploy`, a library-release dispatch, or a new library release (daily check, with `AUTO_DEPLOY`) |
 
 Generated at build time and not committed: `library/` (the library at the release tag),
 `content/docs/`, `static/docs-resources/`, `static/tests/modcheck/`, `data/*.json`.
@@ -39,9 +39,35 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
   version and description from the top package's description string; the license page shows
   the release's `LICENSE` unchanged.
 * **Documentation.** Generated from the library's Modelica sources with
-  [modelica-json](https://github.com/lbl-srg/modelica-json). Not wired in yet:
-  `build.sh` calls `tools/extract_docs.sh` once it exists.
+  [modelica-json](https://github.com/lbl-srg/modelica-json) (`tools/extract_docs.sh`, a
+  pinned commit, Node 20, MSL 4.1.0) and turned into Hugo pages by `tools/json2hugo.py`.
+  The class icons are drawn from the same JSON by `tools/icons.py` (base-class graphics,
+  connector icons at their placements, `%name`/`%parameter` text); the MSL classes they build
+  on are run through modelica-json as well. `tools/icons.py --json DIR --render CLASS` prints one
+  icon as SVG.
 * **Test report.** A ModCheck `HtmlReports` folder (`index.html`, `batch_NNN.html`,
   `data/`, `report_state.json` with schema 1). In CI it is the release asset
   `modcheck-report.zip` of the library release; without it the site is built without a report.
-  `import_report.py` refuses a bundle that contains local paths.
+  `import_report.py` refuses a bundle that contains local paths. The default engine is Modelon
+  Impact: run the library's Impact case list with ModCheck by hand on the release's tag (the
+  Impact server needs an interactive login, so CI cannot), then attach the `HtmlReports` folder
+  with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local paths
+  from the public zip first (`--dry-run` checks and zips only).
+
+## Publishing
+
+The site is served by GitHub Pages at <https://requirements.modelbased.cloud> (Pages source
+"GitHub Actions"; the `github-pages` environment deploys from `main` only). DNS: a `CNAME`
+record `requirements` → `mbillc.github.io` in the `modelbased.cloud` zone; the domain is
+verified for the MBILLC organization. Each deployment writes `/version.txt` with the library
+release it shows.
+
+A deployment happens only
+
+* by hand: *Actions → site → Run workflow* on `main` with **deploy** ticked (and optionally a
+  library tag or branch as **ref**; empty means the latest release);
+* on a `repository_dispatch` of type `library-release` (`client_payload.ref` = the tag), which
+  needs a token with access to this repository in the sending repository; or
+* by the daily check (05:17 UTC), when the library's latest release differs from
+  `/version.txt` and the repository variable `AUTO_DEPLOY` is `true`. Without the variable the
+  check only reports a notice.

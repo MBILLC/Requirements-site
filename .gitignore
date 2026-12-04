@@ -2,9 +2,12 @@
 /library/
 /content/docs/
 /static/docs-resources/
+/static/docs-icons/
 /static/tests/modcheck/
 /data/testreport.json
 /data/library.json
 /public/
 /resources/_gen/
 .hugo_build.lock
+/.cache/
+__pycache__/

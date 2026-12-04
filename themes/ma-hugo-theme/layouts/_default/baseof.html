@@ -47,7 +47,7 @@
   
 </head>
 
-<body class="d-flex mbi-simple-bg-light flex-column">
+<body class="d-flex mbi-simple-bg-light flex-column min-vh-100">
   
   <header class="navbar navbar-expand-lg ma-navbar sticky-top">
 
@@ -162,51 +162,13 @@
 </main>
 
 <footer class="mt-auto mbi-footer">
-  
-  <div style="width: 100%">
-    
-    <div class="container">
-      
-      <div class="row justify-content-evenly my-4">
-        
-        <div class="col-lg-5 col-sm-10 my-4 text-center">
-          <a href="https://www.modelbased.cloud">
-            <img src="/images/MBI-LLC-Logo.svg" class="mbi-footer-logo">
-          </a>
-        </div>
-        
-        <div class="col-lg-5 col-sm-10">
-				<table class="table table-borderless contact-table">
-				<tbody>
-			  <tr>
-			  <td>
-				<p>Please get in touch. &nbsp
-					<span class="btn-outline-primary text-nowrap">
-				    <a href="https://www.modelbased.cloud/company/"  class="btn btn-outline-primary text-nowrap rounded-5 masthead-notice"> Contact us </a>
-					</span>
-					</p>
-                </td>
-			  <td>
-					<span class="btn-outline-primary text-nowrap">
-						<a href="https://outlook.office365.com/owa/calendar/MBIIntroductionMeeting@modelbased.cloud/bookings/" class="btn btn-outline-primary text-nowrap rounded-5 masthead-notice">Book a Meeting <i class="fa-solid fa-arrow-right ms-1"></i></a>
-					</span>
-				</a>			  
-			  </td>
-			  </tr>
-			  <tr>		  
-			  <td><a class="nav-link nav-item text-muted" href="/privacy/">Privacy</a> </td>	
-			  <td><a class="nav-link nav-item text-muted" href="/imprint/">Imprint</a> </td>	
-			  </tr>
-				</tbody>	 
-
-        </div>
-        
-      </div>
-      
-    </div>
-    
+  <div class="container d-flex align-items-center justify-content-between py-1">
+    <a href="https://www.modelbased.cloud"><img src="/images/MBI-LLC-Logo.svg" class="mbi-footer-logo" alt="Model Based Innovation"></a>
+    <nav class="d-flex gap-3 small">
+      <a class="text-muted" href="{{ site.Params.mainSite }}/privacy/">Privacy</a>
+      <a class="text-muted" href="{{ site.Params.mainSite }}/imprint/">Imprint</a>
+    </nav>
   </div>
-  
 </footer>
 
 </body>

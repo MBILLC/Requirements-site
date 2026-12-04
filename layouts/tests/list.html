@@ -13,7 +13,7 @@
       {{- $docpath := replace (strings.TrimPrefix (printf "%s." site.Params.libraryPackage) $model) "." "/" }}
       <tr>
         <td>{{ with site.GetPage (printf "/tests/%s" .name) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
-        <td>{{ with site.GetPage (printf "/docs/%s" $docpath) }}<a href="{{ .RelPermalink }}">{{ $model }}</a>{{ else }}{{ $model }}{{ end }}</td>
+        <td>{{ with site.GetPage (printf "/docs/%s" $docpath) }}<a href="{{ .RelPermalink }}">{{ $model }}</a>{{ else }}{{ $model }} <span class="text-muted">(not in the documented release)</span>{{ end }}</td>
         <td>{{ len .checks }}</td>
         <td>{{ range $k, $v := .counts }}{{ $k }} {{ $v }} {{ end }}</td>
       </tr>

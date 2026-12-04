@@ -1,7 +1,11 @@
-# Build the site on every push and pull request; deploy to GitHub Pages only when
-# run by hand or dispatched by a library release (repository_dispatch, type
-# library-release, client_payload.ref = the tag). Deploying needs Pages enabled
-# with "GitHub Actions" as the source.
+# Build the site on every push and pull request. Deploy to GitHub Pages
+# (https://requirements.modelbased.cloud, Pages source "GitHub Actions", only from main) when
+#   * run by hand with deploy=true,
+#   * dispatched by a library release (repository_dispatch, type library-release,
+#     client_payload.ref = the tag; needs a token in the library repo), or
+#   * the daily check finds a library release newer than the one the site shows
+#     (its /version.txt) and the repository variable AUTO_DEPLOY is 'true'.
+# Without AUTO_DEPLOY the daily check only reports.
 name: site
 
 on:
@@ -11,10 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Library tag to document (empty = latest release)
+        description: Library tag or branch to document (empty = latest release)
         required: false
+      deploy:
+        description: Deploy to GitHub Pages (otherwise build only)
+        type: boolean
+        default: false
   repository_dispatch:
     types: [library-release]
+  schedule:
+    - cron: '17 5 * * *'
 
 permissions:
   contents: read
@@ -26,11 +36,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.d.outputs.deploy }}
+      ref: ${{ steps.d.outputs.ref }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: d
+        run: |
+          deploy=false; ref="${{ github.event.inputs.ref || github.event.client_payload.ref || '' }}"
+          case "${{ github.event_name }}" in
+            workflow_dispatch) if [[ "${{ inputs.deploy }}" == true ]]; then deploy=true; fi ;;
+            repository_dispatch) deploy=true ;;
+            schedule)
+              ref=$(gh release view -R MBILLC/Requirements --json tagName -q .tagName)
+              shown=$(curl -fsS https://requirements.modelbased.cloud/version.txt 2>/dev/null | head -1 || true)
+              echo "latest release $ref, site shows ${shown:-nothing}"
+              if [[ "$ref" != "$shown" ]]; then
+                if [[ "${{ vars.AUTO_DEPLOY }}" == true ]]; then deploy=true
+                else echo "::notice::Library release $ref is not on the site yet; AUTO_DEPLOY is not 'true', so not deploying"; fi
+              fi ;;
+          esac
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"; echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: decide
+    if: github.event_name != 'schedule' || needs.decide.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     env:
       HUGO_VERSION: 0.170.0
-      REF: ${{ github.event.inputs.ref || github.event.client_payload.ref || '' }}
+      REF: ${{ needs.decide.outputs.ref }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Install Hugo
@@ -42,9 +79,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Cache modelica-json and the MSL
+        uses: actions/cache@v6
+        with:
+          path: .cache
+          key: docs-tools-${{ hashFiles('tools/extract_docs.sh') }}
       - id: pages
         uses: actions/configure-pages@v6
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        if: needs.decide.outputs.deploy == 'true'
       - name: Fetch the ModCheck report bundle of the release
         # Option 1 of the transfer plan: the bundle is a release asset of the library,
         # modcheck-report.zip holding the HtmlReports folder. Missing asset = no report.
@@ -64,14 +109,26 @@ jobs:
           [[ -n "${BUNDLE:-}" ]] && args+=(--bundle "$BUNDLE")
           url="${{ steps.pages.outputs.base_url }}"
           tools/build.sh "${args[@]}" -- ${url:+--baseURL "$url/"}
+      - name: Keep the modelica-json output and the icons for inspection
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-json
+          path: |
+            .cache/docs-json
+            .cache/msl-json
+            static/docs-icons
+          if-no-files-found: ignore
+      - name: Record the library release shown
+        run: echo "$REF" > public/version.txt
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        if: needs.decide.outputs.deploy == 'true'
         with:
           path: ./public
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
-    needs: build
+    if: needs.decide.outputs.deploy == 'true'
+    needs: [decide, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
