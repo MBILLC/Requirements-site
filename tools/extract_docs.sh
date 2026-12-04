@@ -29,7 +29,7 @@ rm -rf .cache/docs-json
 export MODELICAPATH="$PWD/.cache/msl:$PWD/$LIB"
 node .cache/modelica-json/app.js -i "$LIB/Requirements" -o json -d .cache/docs-json
 if [[ -f tools/json2hugo.py ]]; then
-  python3 -I tools/json2hugo.py --json .cache/docs-json/json --library "$LIB" --site . --repo MBILLC/Requirements --ref "$REF"
+  python3 -I tools/json2hugo.py --json .cache/docs-json/json --library "$LIB" --site . --repo MBILLC/Requirements --ref "$REF" --msl .cache/msl
 else
   echo "tools/json2hugo.py missing: JSON written to .cache/docs-json, no pages generated"
 fi
