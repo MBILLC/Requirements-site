@@ -165,6 +165,15 @@ def load(json_root: Path, lib: str, libdir: Path) -> Cls:
 class Linker:
     def __init__(self, lib, libdir: Path, static_dir: Path, known: set[str], msl: Path | None = None):
         self.lib, self.libdir, self.static_dir, self.known = lib, libdir, static_dir, known
+        # Hugo matches page paths case-insensitively: of classes whose names differ only in
+        # case (Units.Conversions.from_MOhm / from_mOhm), the second gets the segment Name-2
+        self.segment = {}
+        groups = {}
+        for full in sorted(known):
+            groups.setdefault(full.lower(), []).append(full)
+        for names in groups.values():
+            for i, full in enumerate(names[1:], 2):
+                self.segment[full] = f"{full.rpartition('.')[2]}-{i}"
         self.msl = msl
         self.copied, self.unresolved = set(), set()
 
@@ -196,8 +205,13 @@ class Linker:
         page = MSL_DOC + "_".join(pkg) + ".html"
         return page + (frag or ("" if pkg == parts else "#" + name))
 
+    def parts(self, full):
+        """Path segments of the class's page below /docs/."""
+        names = full.split(".")
+        return [self.segment.get(".".join(names[:k + 1]), names[k]) for k in range(1, len(names))]
+
     def class_url(self, full):
-        return "/docs/" + "".join(p + "/" for p in full.split(".")[1:])
+        return "/docs/" + "".join(p + "/" for p in self.parts(full))
 
     def resolve(self, target):
         frag = ""
@@ -270,7 +284,7 @@ def write(root: Cls, site: Path, linker: Linker, repo: str, ref: str, icon_of=la
     out = site / "content" / "docs"
     n = 0
     for c in walk(root):
-        parts = c.full.split(".")[1:]
+        parts = linker.parts(c.full)
         if c.children or not parts:
             path = out.joinpath(*parts, "_index.html")
         else:
