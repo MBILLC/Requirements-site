@@ -48,7 +48,11 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
 * **Test report.** A ModCheck `HtmlReports` folder (`index.html`, `batch_NNN.html`,
   `data/`, `report_state.json` with schema 1). In CI it is the release asset
   `modcheck-report.zip` of the library release; without it the site is built without a report.
-  `import_report.py` refuses a bundle that contains local paths.
+  `import_report.py` refuses a bundle that contains local paths. The default engine is Modelon
+  Impact: run the library's Impact case list with ModCheck by hand on the release's tag (the
+  Impact server needs an interactive login, so CI cannot), then attach the `HtmlReports` folder
+  with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local paths
+  from the public zip first (`--dry-run` checks and zips only).
 
 ## Publishing
 
