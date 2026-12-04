@@ -1,7 +1,7 @@
 {{- /* Nested list of every documentation page below the given section. */ -}}
 <ul class="doc-tree">
 {{- range .Pages.ByWeight }}
-  <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Description }} <span class="text-muted">{{ . }}</span>{{ end }}
+  <li>{{ with .Params.icon }}<img src="{{ . }}" alt="" loading="lazy" style="width:24px;height:18px;object-fit:contain;vertical-align:middle;display:inline-block;margin:0 4px 0 0;max-width:none">{{ end }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Description }} <span class="text-muted">{{ . }}</span>{{ end }}
   {{- if .IsSection }}{{ partial "doctree.html" . }}{{ end }}</li>
 {{- end }}
 </ul>

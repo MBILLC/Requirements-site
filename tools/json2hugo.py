@@ -23,6 +23,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # -I leaves the script's folder out
+import icons  # noqa: E402  (tools/icons.py)
+
 MSL_DOC = "https://doc.modelica.org/Modelica%204.1.0/Resources/helpDymola/"
 
 
@@ -263,7 +266,7 @@ def walk(c):
         yield from walk(ch)
 
 
-def write(root: Cls, site: Path, linker: Linker, repo: str, ref: str):
+def write(root: Cls, site: Path, linker: Linker, repo: str, ref: str, icon_of=lambda full: ""):
     out = site / "content" / "docs"
     n = 0
     for c in walk(root):
@@ -291,6 +294,7 @@ def write(root: Cls, site: Path, linker: Linker, repo: str, ref: str):
             "shortOf": c.short_of,
             "shortOfLink": linker.type_link(c.short_of, c.full) if c.short_of else "",
             "components": comps,
+            "icon": icon_of(c.full),
             "type": "docs",
         }
         # JSON is valid YAML: Hugo reads it as front matter between --- lines
@@ -309,16 +313,37 @@ def main():
     ap.add_argument("--ref", required=True)
     ap.add_argument("--lib", default="Requirements", help="top-level package name")
     ap.add_argument("--msl", type=Path, help="folder holding the MSL's Modelica/ (for MSL link targets)")
+    ap.add_argument("--msl-json", type=Path, action="append", default=[],
+                    help="modelica-json output of the MSL classes the icons build on (tools/icons.py)")
     a = ap.parse_args()
     libdir = (a.library / a.lib).resolve()
     root = load(a.json, a.lib, libdir)
-    for d in (a.site / "content" / "docs", a.site / "static" / "docs-resources"):
+    icon_dir = a.site / "static" / "docs-icons"
+    for d in (a.site / "content" / "docs", a.site / "static" / "docs-resources", icon_dir):
         if d.exists():
             shutil.rmtree(d)
     known = {c.full for c in walk(root)}
     linker = Linker(a.lib, libdir, a.site / "static" / "docs-resources", known, a.msl)
-    n = write(root, a.site, linker, a.repo, a.ref)
-    print(f"{n} class pages, {len(linker.copied)} resource files")
+    renderer = icons.Renderer(icons.Index([a.json, *a.msl_json]),
+                              resolve_url=lambda u: linker.resolve(u))
+    drawn = []
+
+    def icon_of(full):
+        """Write the class's icon as static/docs-icons/<full name>.svg; '' if it has none."""
+        try:
+            svg = renderer.svg(full)
+        except Exception as e:      # a drawing problem must not stop the documentation
+            print(f"icon of {full} not drawn: {e}", file=sys.stderr)
+            return ""
+        if not svg:
+            return ""
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        (icon_dir / (full + ".svg")).write_text(svg, encoding="utf-8")
+        drawn.append(full)
+        return "/docs-icons/" + full + ".svg"
+
+    n = write(root, a.site, linker, a.repo, a.ref, icon_of)
+    print(f"{n} class pages, {len(drawn)} icons, {len(linker.copied)} resource files")
     if linker.unresolved:
         print(f"{len(linker.unresolved)} modelica:// targets not resolved (rendered as '#'):", file=sys.stderr)
         for u in sorted(linker.unresolved):

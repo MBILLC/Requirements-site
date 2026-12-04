@@ -41,6 +41,10 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
 * **Documentation.** Generated from the library's Modelica sources with
   [modelica-json](https://github.com/lbl-srg/modelica-json) (`tools/extract_docs.sh`, a
   pinned commit, Node 20, MSL 4.1.0) and turned into Hugo pages by `tools/json2hugo.py`.
+  The class icons are drawn from the same JSON by `tools/icons.py` (base-class graphics,
+  connector icons at their placements, `%name`/`%parameter` text); the MSL classes they build
+  on are run through modelica-json as well. `tools/icons.py --json DIR --render CLASS` prints one
+  icon as SVG.
 * **Test report.** A ModCheck `HtmlReports` folder (`index.html`, `batch_NNN.html`,
   `data/`, `report_state.json` with schema 1). In CI it is the release asset
   `modcheck-report.zip` of the library release; without it the site is built without a report.

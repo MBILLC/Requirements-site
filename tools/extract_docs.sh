@@ -5,7 +5,10 @@
 #
 # Needs node >= 20, npm and git. modelica-json and the Modelica Standard Library are fetched
 # into .cache/ at pinned versions on first use. The JSON goes to .cache/docs-json/ and
-# tools/json2hugo.py turns it into content/docs/.
+# tools/json2hugo.py turns it into content/docs/ and the class icons (tools/icons.py) into
+# static/docs-icons/. The icons need the MSL classes the library's icons build on (icon base
+# classes, connectors); their files are run through modelica-json too, into .cache/msl-json/,
+# repeated until no referenced class is missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LIB="$1"; REF="$2"
@@ -28,8 +31,17 @@ fi
 rm -rf .cache/docs-json
 export MODELICAPATH="$PWD/.cache/msl:$PWD/$LIB"
 node .cache/modelica-json/app.js -i "$LIB/Requirements" -o json -d .cache/docs-json
-if [[ -f tools/json2hugo.py ]]; then
-  python3 -I tools/json2hugo.py --json .cache/docs-json/json --library "$LIB" --site . --repo MBILLC/Requirements --ref "$REF" --msl .cache/msl
-else
-  echo "tools/json2hugo.py missing: JSON written to .cache/docs-json, no pages generated"
-fi
+# MSL classes the icons need; .cache/msl-json is kept between runs (same pinned MSL)
+touch .cache/msl-json.done
+for round in 1 2 3 4 5 6; do
+  mapfile -t files < <(python3 -I tools/icons.py --json .cache/docs-json/json --json .cache/msl-json/json \
+                         --missing --msl .cache/msl | grep -vxF -f .cache/msl-json.done || true)
+  (( ${#files[@]} )) || break
+  echo "icons, round $round: ${#files[@]} MSL file(s)"
+  for f in "${files[@]}"; do
+    node .cache/modelica-json/app.js -i "$f" -o json -d .cache/msl-json >/dev/null || echo "modelica-json failed on $f"
+    echo "$f" >> .cache/msl-json.done
+  done
+done
+python3 -I tools/json2hugo.py --json .cache/docs-json/json --msl-json .cache/msl-json/json --library "$LIB" \
+  --site . --repo MBILLC/Requirements --ref "$REF" --msl .cache/msl
