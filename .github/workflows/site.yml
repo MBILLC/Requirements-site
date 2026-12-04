@@ -1,5 +1,5 @@
 # Build the site on every push and pull request; deploy to GitHub Pages only when
-# run by hand or dispatched by a library release (repository_dispatch, type
+# run by hand with deploy=true or dispatched by a library release (repository_dispatch, type
 # library-release, client_payload.ref = the tag). Deploying needs Pages enabled
 # with "GitHub Actions" as the source.
 name: site
@@ -11,8 +11,12 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Library tag to document (empty = latest release)
+        description: Library tag or branch to document (empty = latest release)
         required: false
+      deploy:
+        description: Deploy to GitHub Pages (otherwise build only)
+        type: boolean
+        default: false
   repository_dispatch:
     types: [library-release]
 
@@ -52,7 +56,7 @@ jobs:
           key: docs-tools-${{ hashFiles('tools/extract_docs.sh') }}
       - id: pages
         uses: actions/configure-pages@v6
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || github.event_name == 'repository_dispatch'
       - name: Fetch the ModCheck report bundle of the release
         # Option 1 of the transfer plan: the bundle is a release asset of the library,
         # modcheck-report.zip holding the HtmlReports folder. Missing asset = no report.
@@ -80,12 +84,12 @@ jobs:
           path: .cache/docs-json
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || github.event_name == 'repository_dispatch'
         with:
           path: ./public
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || github.event_name == 'repository_dispatch'
     needs: build
     runs-on: ubuntu-latest
     environment:
