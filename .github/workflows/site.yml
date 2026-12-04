@@ -109,12 +109,15 @@ jobs:
           [[ -n "${BUNDLE:-}" ]] && args+=(--bundle "$BUNDLE")
           url="${{ steps.pages.outputs.base_url }}"
           tools/build.sh "${args[@]}" -- ${url:+--baseURL "$url/"}
-      - name: Keep the modelica-json output for inspection
+      - name: Keep the modelica-json output and the icons for inspection
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: docs-json
-          path: .cache/docs-json
+          path: |
+            .cache/docs-json
+            .cache/msl-json
+            static/docs-icons
           if-no-files-found: ignore
       - name: Record the library release shown
         run: echo "$REF" > public/version.txt
