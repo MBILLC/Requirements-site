@@ -274,6 +274,17 @@ def clean_html(html):
     return html.replace("{{", "&#123;&#123;").strip()
 
 
+def read_excludes(path):
+    """Class names, one per line, # comments; a class excludes its nested classes too."""
+    if not path or not path.is_file():
+        return set()
+    return {l.split("#")[0].strip() for l in path.read_text(encoding="utf-8").splitlines()} - {""}
+
+
+def is_excluded(full, excluded):
+    return any(full == e or full.startswith(e + ".") for e in excluded)
+
+
 def walk(c):
     yield c
     for ch in c.children:
@@ -327,11 +338,15 @@ def main():
     ap.add_argument("--ref", required=True)
     ap.add_argument("--lib", default="Requirements", help="top-level package name")
     ap.add_argument("--msl", type=Path, help="folder holding the MSL's Modelica/ (for MSL link targets)")
+    ap.add_argument("--exclude", type=Path, help="file of classes left off the site (exclude.txt)")
     ap.add_argument("--msl-json", type=Path, action="append", default=[],
                     help="modelica-json output of the MSL classes the icons build on (tools/icons.py)")
     a = ap.parse_args()
     libdir = (a.library / a.lib).resolve()
     root = load(a.json, a.lib, libdir)
+    excluded = read_excludes(a.exclude)
+    for c in walk(root):
+        c.children = [ch for ch in c.children if not is_excluded(ch.full, excluded)]
     icon_dir = a.site / "static" / "docs-icons"
     for d in (a.site / "content" / "docs", a.site / "static" / "docs-resources", icon_dir):
         if d.exists():

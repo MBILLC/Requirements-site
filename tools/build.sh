@@ -40,7 +40,7 @@ fi
 
 rm -f data/testreport.json; rm -rf static/tests/modcheck
 if [[ -n "$BUNDLE" ]]; then
-  python3 -I tools/import_report.py --bundle "$BUNDLE" --site .
+  python3 -I tools/import_report.py --bundle "$BUNDLE" --site . --exclude exclude.txt
 fi
 
 hugo --gc --minify "$@"

@@ -91,13 +91,15 @@ jobs:
         uses: actions/configure-pages@v6
         if: needs.decide.outputs.deploy == 'true'
       - name: Fetch the ModCheck report bundle of the release
-        # Option 1 of the transfer plan: the bundle is a release asset of the library,
-        # modcheck-report.zip holding the HtmlReports folder. Missing asset = no report.
+        # The bundle (modcheck-report.zip holding the HtmlReports folder) is the asset of this
+        # repository's release report-<tag> (tools/attach_report.py), else of the library release
+        # itself. Missing asset = no report.
         run: |
           ref="${REF:-$(gh release view -R MBILLC/Requirements --json tagName -q .tagName)}"
           echo "REF=$ref" >> "$GITHUB_ENV"
           mkdir -p ${{ runner.temp }}/bundle
-          if gh release download "$ref" -R MBILLC/Requirements -p modcheck-report.zip -D ${{ runner.temp }}; then
+          if gh release download "report-$ref" -R "$GITHUB_REPOSITORY" -p modcheck-report.zip -D ${{ runner.temp }} ||
+             gh release download "$ref" -R MBILLC/Requirements -p modcheck-report.zip -D ${{ runner.temp }}; then
             unzip -q ${{ runner.temp }}/modcheck-report.zip -d ${{ runner.temp }}/bundle
             echo "BUNDLE=$(dirname "$(find ${{ runner.temp }}/bundle -name report_state.json | head -1)")" >> "$GITHUB_ENV"
           fi

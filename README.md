@@ -46,13 +46,20 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
   on are run through modelica-json as well. `tools/icons.py --json DIR --render CLASS` prints one
   icon as SVG.
 * **Test report.** A ModCheck `HtmlReports` folder (`index.html`, `batch_NNN.html`,
-  `data/`, `report_state.json` with schema 1). In CI it is the release asset
-  `modcheck-report.zip` of the library release; without it the site is built without a report.
+  `data/`, `report_state.json` with schema 1). In CI it is the asset
+  `modcheck-report.zip` of this repository's release `report-<tag>` (the library's releases are
+  immutable, so a report made after a release cannot be attached to it), else of the library
+  release itself; without it the site is built without a report.
   `import_report.py` refuses a bundle that contains local paths. The default engine is Modelon
   Impact: run the library's Impact case list with ModCheck by hand on the release's tag (the
-  Impact server needs an interactive login, so CI cannot), then attach the `HtmlReports` folder
+  Impact server needs an interactive login, so CI cannot), then publish the `HtmlReports` folder
   with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local paths
   from the public zip first (`--dry-run` checks and zips only).
+
+* **Exclusions.** `exclude.txt` lists classes left off the site although the documented release
+  still has them: no documentation page, and their cases are dropped from the test report (from
+  ModCheck's own pages too, with the counts). This avoids a new report run when a class is removed
+  in the library ahead of its next release. Remove an entry once no documented release has the class.
 
 ## Publishing
 

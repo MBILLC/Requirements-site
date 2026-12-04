@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Attach a ModCheck HTML report bundle to a library release, as the site expects it.
+"""Publish a ModCheck HTML report bundle for a library release, as the site expects it.
 
-The site's test report is the release asset modcheck-report.zip of the library release it
-documents. Its default engine is Modelon Impact: run the library's Impact case list
+The site's test report of library release <tag> is the asset modcheck-report.zip of the release
+report-<tag> of this site repository (MBILLC/Requirements-site). The library's own releases are
+immutable once published, so a report made after the release cannot be attached to them; the
+site falls back to a modcheck-report.zip on the library release itself if one was attached
+before publishing. Its default engine is Modelon Impact: run the library's Impact case list
 (Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml) with ModCheck
 on a machine logged in to Impact, on the release's tag, then
 
@@ -12,8 +15,10 @@ on a machine logged in to Impact, on the release's tag, then
 The asset is public. The script works on a copy of the bundle: it drops the fields that hold
 local paths (funnel_dir, as tools/import_report.py does) from report_state.json and the data
 files, then refuses to go on if any file still contains a local path (C:\\..., /home/...,
-/Users/..., \\\\server\\...). Uploading needs the GitHub CLI (gh) with write access to the
-library repository; an existing modcheck-report.zip of the release is replaced.
+/Users/..., \\\\server\\...). Publishing needs the GitHub CLI (gh) with write access to the
+site repository. It creates the release report-<tag> with the zip in one step (immutable
+releases accept assets only while being created); if report-<tag> already exists the script
+stops: delete that release first to replace the report.
 """
 from __future__ import annotations
 
@@ -44,7 +49,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bundle", required=True, type=Path, help="ModCheck HtmlReports folder")
     ap.add_argument("--tag", required=True, help="library release tag, e.g. v0.23.0")
-    ap.add_argument("--repo", default="MBILLC/Requirements")
+    ap.add_argument("--repo", default="MBILLC/Requirements-site", help="repository of the report-<tag> release")
+    ap.add_argument("--library", default="MBILLC/Requirements", help="library repository (for the notes)")
     ap.add_argument("--dry-run", action="store_true", help="check and zip, do not upload")
     a = ap.parse_args()
     if not (a.bundle / "report_state.json").is_file() or not (a.bundle / "index.html").is_file():
@@ -87,8 +93,15 @@ def main():
           f"{zpath.stat().st_size / 1e6:.1f} MB: {zpath}")
     if a.dry_run:
         return
-    subprocess.run(["gh", "release", "upload", a.tag, str(zpath), "--clobber", "--repo", a.repo], check=True)
-    print(f"attached to {a.repo} release {a.tag}")
+    rel = f"report-{a.tag}"
+    if subprocess.run(["gh", "release", "view", rel, "--repo", a.repo],
+                      capture_output=True).returncode == 0:
+        sys.exit(f"{a.repo} already has release {rel}; delete it first to replace the report")
+    notes = (f"ModCheck test report of [{a.library} {a.tag}](https://github.com/{a.library}/releases/tag/{a.tag}), "
+             "shown on the library website. Not a release of the site.")
+    subprocess.run(["gh", "release", "create", rel, str(zpath), "--repo", a.repo, "--title",
+                    f"Test report for {a.tag}", "--notes", notes, "--latest=false"], check=True)
+    print(f"published as {a.repo} release {rel}")
 
 
 if __name__ == "__main__":
