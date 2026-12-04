@@ -1,0 +1,12 @@
+{{- with site.Data.testreport }}
+<div class="d-flex flex-wrap gap-3 my-3">
+  <div class="card p-3"><div class="fs-3 fw-bold">{{ .ncases }}</div><div class="small text-muted">cases</div></div>
+  <div class="card p-3"><div class="fs-3 fw-bold">{{ .nchecks }}</div><div class="small text-muted">checks</div></div>
+  {{- range $k, $v := .totals }}
+  <div class="card p-3"><div class="fs-3 fw-bold">{{ $v }}</div><div class="small text-muted">{{ $k }}</div></div>
+  {{- end }}
+</div>
+<p class="small text-muted">{{ delimit .meta " | " }}</p>
+{{- else }}
+<p>No ModCheck report bundle has been provided for this build.</p>
+{{- end }}

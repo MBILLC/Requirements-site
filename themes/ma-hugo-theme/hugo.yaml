@@ -1,0 +1,15 @@
+# Added for the library sites: publish only the parts of the Font Awesome submodule the
+# theme uses (css/all.css and its webfonts), not the whole repository (80 MB).
+module:
+  mounts:
+    - source: assets
+      target: assets
+    - source: layouts
+      target: layouts
+    - source: static
+      target: static
+      excludeFiles: font-awesome/**
+    - source: static/font-awesome/css
+      target: static/font-awesome/css
+    - source: static/font-awesome/webfonts
+      target: static/font-awesome/webfonts

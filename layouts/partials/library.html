@@ -1,0 +1,17 @@
+{{- /* Library metadata, read from the checked-out release in params.libraryDir:
+       the description string of the top package and the version in it. */ -}}
+{{- $dir := site.Params.libraryDir -}}
+{{- $pkg := site.Params.libraryPackage -}}
+{{- $file := printf "%s/%s/package.mo" $dir $pkg -}}
+{{- $r := dict "name" $pkg "version" "" "description" "" "present" false -}}
+{{- if fileExists $file -}}
+  {{- $src := readFile $file -}}
+  {{- $m := findRESubmatch (printf `package %s "([^"]*)"` $pkg) $src 1 -}}
+  {{- with $m -}}
+    {{- $desc := index (index . 0) 1 -}}
+    {{- $v := findRESubmatch `Version ([0-9][0-9A-Za-z.\-]*)` $desc 1 -}}
+    {{- $r = merge $r (dict "description" $desc "present" true) -}}
+    {{- with $v }}{{ $r = merge $r (dict "version" (index (index . 0) 1)) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $r -}}

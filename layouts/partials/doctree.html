@@ -1,0 +1,7 @@
+{{- /* Nested list of every documentation page below the given section. */ -}}
+<ul class="doc-tree">
+{{- range .Pages.ByWeight }}
+  <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Description }} <span class="text-muted">{{ . }}</span>{{ end }}
+  {{- if .IsSection }}{{ partial "doctree.html" . }}{{ end }}</li>
+{{- end }}
+</ul>

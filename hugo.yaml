@@ -1,0 +1,46 @@
+# Requirements library site. Built by tools/build.sh, deployed by .github/workflows/site.yml.
+baseURL: https://requirements.modelbased.cloud/   # overridden by the Pages URL in CI
+title: Requirements Library
+theme: ma-hugo-theme
+disablePathToLower: true        # documentation URLs keep the Modelica class names
+ignoreLogs:
+  - warning-goldmark-raw-html
+security:
+  allowContent:                 # documentation pages are HTML content files
+    - '! ^text/org$'
+params:
+  logo: /images/LogoWhiteFont.svg
+  favicon: /images/MBI-favicon.svg
+  darkMode: false
+  github: MBILLC/Requirements
+  linkedin: hubertus-tummescheit-5220752
+  # Where tools/build.sh puts the checked-out library release (not committed).
+  libraryDir: library
+  libraryPackage: Requirements
+  mainSite: https://www.modelbased.cloud
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+menus:
+  main:
+    - identifier: docs
+      name: Documentation
+      url: /docs/
+      weight: 1
+    - identifier: tests
+      name: Test report
+      url: /tests/
+      weight: 2
+    - identifier: releases
+      name: Releases
+      url: https://github.com/MBILLC/Requirements/releases
+      weight: 3
+    - identifier: license
+      name: License
+      url: /license/
+      weight: 4
+    - identifier: mbi
+      name: modelbased.cloud
+      url: https://www.modelbased.cloud/libraries/
+      weight: 5

@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Import a ModCheck HTML report bundle into the Hugo site.
+
+The bundle is ModCheck's HtmlReports folder: index.html, batch_NNN.html, data/ and
+report_state.json. This script
+
+  * writes data/testreport.json: the run metadata from index.html and one entry per
+    case (model, batch page, checks), from report_state.json; the Hugo templates and
+    the content adapter content/tests/_content.gotmpl render the report from it;
+  * copies the HTML pages and data/ to static/tests/modcheck/, unchanged, for the
+    plots ModCheck draws.
+
+Local paths are dropped from the data (the funnel_dir field). Only the Python
+standard library is used.
+
+Usage: import_report.py --bundle <HtmlReports> --site <site root>
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+DROP_FIELDS = {"funnel_dir", "report (on FAIL)"}
+# error and tolerance fields that decide the verdict, per ModCheck check mode
+MODE_FIELDS = {
+    "funnel": ("max funnel error", "tolerance"),
+    "steady_state": ("endpoint_error", "endpoint_tolerance"),
+    "integral_abs": ("integral_error", "integral_tolerance"),
+    "linear": ("lin_error", "lin_tolerance"),
+}
+LOCAL_PATH = re.compile(r"([A-Za-z]:\\|/home/|/Users/|\\\\)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--bundle", required=True, type=Path)
+    ap.add_argument("--site", required=True, type=Path)
+    a = ap.parse_args()
+
+    state = json.loads((a.bundle / "report_state.json").read_text(encoding="utf-8"))
+    if state.get("schema") != 1:
+        sys.exit(f"report_state.json schema {state.get('schema')!r}; this importer knows schema 1")
+    index = (a.bundle / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'<div class="meta">(.*?)</div>', index, re.S)
+    meta = [html.unescape(p).strip() for p in re.split(r"&nbsp;\|&nbsp;", m.group(1))] if m else []
+
+    batch_size = state["batch_size"]
+    cases = {}
+    for name in state["case_order"]:
+        slot = state["case_slots"][name]
+        cases[name] = {
+            "name": name,
+            "model": state["case_models"].get(name, ""),
+            "updated": state["case_updated"].get(name, ""),
+            "batch": f"batch_{slot // batch_size + 1:03d}.html",
+            "checks": [],
+        }
+    leaks = []
+    for row in state["rows"]:
+        row = {k: v for k, v in row.items() if k not in DROP_FIELDS}
+        for k, v in row.items():
+            if isinstance(v, str) and LOCAL_PATH.search(v):
+                leaks.append((row.get("case"), k, v))
+        err_key, tol_key = MODE_FIELDS.get(row.get("check_mode"), (None, None))
+        row["error"] = row.get(err_key) if err_key else None
+        row["tol"] = row.get(tol_key) if tol_key else None
+        case = cases[row["case"]]
+        if row.get("solver") and "solver" not in case:
+            case["solver"] = f'{row["solver"]}, rtol {row.get("solver_rtol")}'
+        case["checks"].append(row)
+
+    totals = {}
+    for c in cases.values():
+        verdicts = [r["verdict"] for r in c["checks"]]
+        c["counts"] = {v: verdicts.count(v) for v in sorted(set(verdicts))}
+        c["verdict"] = ("FAIL" if "FAIL" in verdicts else "PASS" if "PASS" in verdicts
+                        else verdicts[0] if verdicts else "NONE")
+        for v in verdicts:
+            totals[v] = totals.get(v, 0) + 1
+
+    out = {"meta": meta, "totals": totals, "cases": list(cases.values()),
+           "ncases": len(cases), "nchecks": len(state["rows"])}
+    (a.site / "data").mkdir(exist_ok=True)
+    (a.site / "data" / "testreport.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+
+    dst = a.site / "static" / "tests" / "modcheck"
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.mkdir(parents=True)
+    for f in a.bundle.glob("*.html"):
+        shutil.copy2(f, dst / f.name)
+    if (a.bundle / "data").is_dir():
+        shutil.copytree(a.bundle / "data", dst / "data")
+    for f in dst.rglob("*"):
+        if f.is_file() and f.suffix in (".html", ".csv") and LOCAL_PATH.search(f.read_text(encoding="utf-8", errors="replace")):
+            leaks.append((None, str(f.relative_to(dst)), "local path in file"))
+
+    print(f"{len(cases)} cases, {len(state['rows'])} checks: {totals}")
+    if leaks:
+        for l in leaks[:20]:
+            print("possible local path:", l, file=sys.stderr)
+        sys.exit("refusing to publish a bundle with local paths; check the lines above")
+
+
+if __name__ == "__main__":
+    main()

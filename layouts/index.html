@@ -1,0 +1,25 @@
+{{ define "main" }}
+{{ $lib := partial "library.html" . }}
+<div class="container py-5">
+  <h1>{{ $lib.name }} Library{{ with $lib.version }} <small class="text-muted">{{ . }}</small>{{ end }}</h1>
+  {{ with $lib.description }}<p class="lead">{{ . }}</p>{{ end }}
+  <p>
+    <a class="btn btn-primary rounded-5 me-2" href="/docs/">Documentation</a>
+    <a class="btn btn-outline-primary rounded-5 me-2" href="/tests/">Test report</a>
+    <a class="btn btn-outline-primary rounded-5 me-2" href="https://github.com/{{ site.Params.github }}">Source on GitHub</a>
+    {{ with $lib.version }}<a class="btn btn-outline-primary rounded-5" href="https://github.com/{{ site.Params.github }}/releases/tag/v{{ . }}">Release v{{ . }}</a>{{ end }}
+  </p>
+  {{ .Content }}
+
+  <h2 class="mt-5">Test report</h2>
+  {{ partial "testsummary.html" . }}
+
+  <h2 class="mt-5">Documentation</h2>
+  {{ with site.GetPage "/docs" }}
+    <p><a href="{{ .RelPermalink }}">{{ $lib.name }}</a>{{ with .Description }} <span class="text-muted">{{ . }}</span>{{ end }}</p>
+    {{ partial "doctree.html" . }}
+  {{ else }}
+    <p>The documentation has not been generated for this build.</p>
+  {{ end }}
+</div>
+{{ end }}

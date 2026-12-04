@@ -1,0 +1,81 @@
+# Build the site on every push and pull request; deploy to GitHub Pages only when
+# run by hand or dispatched by a library release (repository_dispatch, type
+# library-release, client_payload.ref = the tag). Deploying needs Pages enabled
+# with "GitHub Actions" as the source.
+name: site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Library tag to document (empty = latest release)
+        required: false
+  repository_dispatch:
+    types: [library-release]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HUGO_VERSION: 0.170.0
+      REF: ${{ github.event.inputs.ref || github.event.client_payload.ref || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Install Hugo
+        run: |
+          wget -q -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb
+          sudo dpkg -i ${{ runner.temp }}/hugo.deb
+      - name: Install Dart Sass
+        run: sudo snap install dart-sass
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - id: pages
+        uses: actions/configure-pages@v6
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+      - name: Fetch the ModCheck report bundle of the release
+        # Option 1 of the transfer plan: the bundle is a release asset of the library,
+        # modcheck-report.zip holding the HtmlReports folder. Missing asset = no report.
+        run: |
+          ref="${REF:-$(gh release view -R MBILLC/Requirements --json tagName -q .tagName)}"
+          echo "REF=$ref" >> "$GITHUB_ENV"
+          mkdir -p ${{ runner.temp }}/bundle
+          if gh release download "$ref" -R MBILLC/Requirements -p modcheck-report.zip -D ${{ runner.temp }}; then
+            unzip -q ${{ runner.temp }}/modcheck-report.zip -d ${{ runner.temp }}/bundle
+            echo "BUNDLE=$(dirname "$(find ${{ runner.temp }}/bundle -name report_state.json | head -1)")" >> "$GITHUB_ENV"
+          fi
+      - name: Build
+        env:
+          HUGO_ENVIRONMENT: production
+        run: |
+          args=(--ref "$REF")
+          [[ -n "${BUNDLE:-}" ]] && args+=(--bundle "$BUNDLE")
+          url="${{ steps.pages.outputs.base_url }}"
+          tools/build.sh "${args[@]}" -- ${url:+--baseURL "$url/"}
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        with:
+          path: ./public
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

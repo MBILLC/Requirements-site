@@ -1,0 +1,6 @@
+[submodule "themes/ma-hugo-theme/assets/bootstrap"]
+	path = themes/ma-hugo-theme/assets/bootstrap
+	url = https://github.com/twbs/bootstrap.git
+[submodule "themes/ma-hugo-theme/static/font-awesome"]
+	path = themes/ma-hugo-theme/static/font-awesome
+	url = https://github.com/FortAwesome/Font-Awesome.git

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="36.739651mm"
+   height="19.070267mm"
+   viewBox="0 0 36.739651 19.070267"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="MBI-favicon.svg"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="16.315975"
+     inkscape:cx="71.249189"
+     inkscape:cy="36.038299"
+     inkscape:window-width="2560"
+     inkscape:window-height="1378"
+     inkscape:window-x="2553"
+     inkscape:window-y="-6"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     id="layer1"
+     transform="translate(-135.46665,-261.14374)">
+    <ellipse
+       style="fill:#008d00;fill-opacity:1;stroke-width:0.0620753"
+       id="path4-9-9-7-1-3-9-2-0-4"
+       cx="153.9183"
+       cy="272.13834"
+       rx="8.1754932"
+       ry="8.0270157" />
+    <path
+       id="rect5-2-0-6-8-1-2-2-6-8"
+       style="fill:#003482;fill-opacity:1;stroke:none;stroke-width:0.4654;stroke-dasharray:none"
+       d="m 169.38475,263.29847 h 2.82156 l -15.31664,15.13635 -1.31729,-1.4882 z" />
+    <path
+       id="use5-3-1-3"
+       style="fill:#003482;fill-opacity:1;stroke:none;stroke-width:0.4654;stroke-dasharray:none"
+       d="m 144.59633,263.29847 h -2.82156 l 15.07402,15.1895 1.55992,-1.54135 z" />
+    <path
+       id="rect5-2-0-6-8-1-2-5-6-1-0"
+       style="fill:#005ae2;fill-opacity:1;stroke:none;stroke-width:0.4654;stroke-dasharray:none"
+       d="m 138.28822,263.26058 h -2.82155 l 15.21957,14.92375 1.65697,-1.5945 z" />
+    <path
+       id="rect5-2-3-3-61-42-2-8-6-7-1-1"
+       style="fill:#005ae2;fill-opacity:1;stroke:none;stroke-width:0.4654;stroke-dasharray:none"
+       d="m 164.46706,263.16812 h 2.82156 l -16.38116,15.27114 -1.26877,-1.54135 z" />
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+{{ define "main" }}
+{{ $c := .Params.case }}
+<div class="container py-5">
+  <p><a href="/tests/">Test report</a></p>
+  <h1>{{ $c.name }}</h1>
+  {{- $docpath := replace (strings.TrimPrefix (printf "%s." site.Params.libraryPackage) $c.model) "." "/" }}
+  <p>Model: {{ with site.GetPage (printf "/docs/%s" $docpath) }}<a href="{{ .RelPermalink }}">{{ $c.model }}</a>{{ else }}{{ $c.model }}{{ end }}
+     {{ with $c.solver }}&nbsp;|&nbsp; {{ . }}{{ end }}
+     &nbsp;|&nbsp; updated {{ $c.updated }}
+     &nbsp;|&nbsp; <a href="/tests/modcheck/{{ $c.batch }}">plots in ModCheck's report ({{ $c.batch }})</a></p>
+  <table class="table table-sm">
+    <thead><tr><th>Variable</th><th>Check</th><th>Error</th><th>Tolerance</th><th>Verdict</th></tr></thead>
+    <tbody>
+    {{- range $c.checks }}
+      <tr>
+        <td><code>{{ .variable }}</code></td>
+        <td>{{ .check_mode }}</td>
+        <td>{{ if ne .error nil }}{{ printf "%.4g" .error }}{{ end }}</td>
+        <td>{{ if ne .tol nil }}{{ printf "%.4g" .tol }}{{ end }}</td>
+        <td>{{ .verdict }}</td>
+      </tr>
+    {{- end }}
+    </tbody>
+  </table>
+</div>
+{{ end }}

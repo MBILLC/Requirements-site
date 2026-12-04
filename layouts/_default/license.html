@@ -1,0 +1,11 @@
+{{ define "main" }}
+{{ $file := printf "%s/LICENSE" site.Params.libraryDir }}
+<div class="container py-5">
+  <h1>License</h1>
+  <p>The {{ site.Params.libraryPackage }} library is a derivative of
+     <a href="https://github.com/modelica-3rdparty/Modelica_Requirements">Modelica_Requirements</a>.
+     Its license and the original authors' copyright notices, as in the release:</p>
+  {{ if fileExists $file }}<pre class="p-3 bg-light">{{ readFile $file }}</pre>
+  {{ else }}<p>The license text is taken from the library release at build time.</p>{{ end }}
+</div>
+{{ end }}

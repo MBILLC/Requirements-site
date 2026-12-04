@@ -1,0 +1,8 @@
+<div class="block-left-block">
+  <img src="{{ .Get "icon" }}" alt="{{ .Get "alt" }}" class="feature-icon" width=200px>
+  {{ with .Get "title" }}
+    <div class="h5">{{ . }}</div>
+  {{ end }}  
+  <p class="content-text">{{ .Inner }}</p>
+</div>
+

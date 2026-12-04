@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html class="h-100">
+
+<head>
+  
+  <title>{{ with .Params.title }}{{ . }} - {{ end }}{{ .Site.Title }}</title>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  
+  {{ if (isset .Params "redirect_url") }}
+  <meta http-equiv="refresh" content="0; url={{ .Params.redirect_url }}">
+  {{ end }}
+  
+  {{/* Bootstrap 5.3 still uses @import and global color/math functions; it can't be
+       loaded with @use until Bootstrap 6, so silence those Dart Sass deprecations. */}}
+  {{ $sassOpts := dict "outputStyle" "compressed" "silenceDeprecations" (slice "import" "global-builtin" "color-functions" "if-function") }}
+  {{ $modelica := resources.Get "scss/mbi.scss" | css.Sass $sassOpts | fingerprint }}
+  <link rel="stylesheet" href="{{ $modelica.RelPermalink }}">
+  <link rel="stylesheet" href="/font-awesome/css/all.css">
+  
+  {{ if isset $.Site.Params "favicon" }}
+  <link rel="icon" href="{{ $.Site.Params.favicon }}">
+  {{ end }}
+  
+
+  {{ $bootstrapjs := resources.Get "bootstrap/dist/js/bootstrap.bundle.js" | fingerprint }}
+  <script src="{{ $bootstrapjs.RelPermalink }}"></script>
+  
+  {{ if isset $.Site.Params "gtag" }}
+  <script type="text/javascript" src="/js/cookie-consent-4.1.0.js"></script>
+  
+  <script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+      cookieconsent.run({"notice_banner_type":"interstitial","consent_type":"express","palette":"light","language":"en","page_load_consent_levels":["strictly-necessary"],"notice_banner_reject_button_hide":false,"preferences_center_close_button_hide":false,"page_refresh_confirmation_buttons":false});
+    });
+  </script>
+  
+  <script type="text/plain" data-cookie-consent="tracking" async src="https://www.googletagmanager.com/gtag/js?id={{ $.Site.Params.gtag }}"></script>
+  <script type="text/plain" data-cookie-consent="tracking">
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    
+    gtag('config', '{{ $.Site.Params.gtag }}');
+  </script>
+  {{ end }}
+  
+</head>
+
+<body class="d-flex mbi-simple-bg-light flex-column">
+  
+  <header class="navbar navbar-expand-lg ma-navbar sticky-top">
+
+    <nav class="container-xxl bd-gutter flex-wrap flex-lg-nowrap" aria-label="Main navigation">
+
+      <div class="d-lg-none" style="width: 4.25rem;"></div>
+
+      <a class="navbar-brand" href="/">
+        <img src="{{ $.Site.Params.logo }}" height="38" class="ms-3 me-4">
+      </a>
+      
+      <div class="d-flex">        
+        <button class="navbar-toggler d-flex d-lg-none order-3 p-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bdNavbar" aria-controls="bdNavbar" aria-label="Toggle navigation">
+          <i class="fa-solid fa-ellipsis"></i>
+        </button>
+      </div>
+      
+      <div class="offcanvas-lg offcanvas-end flex-grow-1 mbi-background" tabindex="-1" id="bdNavbar" aria-labelledby="bdNavbarOffcanvasLabel" data-bs-scroll="true">
+        
+        <div class="offcanvas-header px-4 pb-0">
+          <h5 class="offcanvas-title text-white" id="bdNavbarOffcanvasLabel">{{ .Site.Title }}</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close" data-bs-target="#bdNavbar"></button>
+        </div>
+        
+        <div class="offcanvas-body p-4 pt-0 p-lg-0">
+          <hr class="d-lg-none text-white-50">
+          <ul class="navbar-nav flex-row flex-wrap ma-navbar-nav">
+            {{- $currentNode := . }}
+            {{- range .Site.Menus.main }}
+            {{- if .Name }}
+            {{- if .HasChildren }}
+            <li class="nav-item dropdown col-6 col-lg-auto">
+              <a class="nav-link dropdown-toggle{{ if or ($currentNode.IsMenuCurrent "main" .) ($currentNode.HasMenuCurrent "main" .) }} active{{ end }}" href="#" data-bs-toggle="dropdown" aria-expanded="false">{{ .Name }}</a>
+              <ul class="dropdown-menu">
+                {{ range .Children }}
+                <li><a class="dropdown-item" href="{{ .URL }}">{{ .Name }}</a></li>
+                {{ end }}
+              </ul>
+            </li>
+            {{- else }}
+            <li class="nav-item col-6 col-lg-auto">
+              <a class="nav-link py-2 px-0 px-lg-2 {{ if or ($currentNode.IsMenuCurrent "main" .) ($currentNode.HasMenuCurrent "main" .) }} active{{ end }}" href="{{ .URL }}">{{ .Name }}</a>
+            </li>
+            {{- end }}
+            {{- end }}
+            {{- end }}
+          </ul>
+          
+          <hr class="d-lg-none text-white-50">
+          
+          <ul class="navbar-nav flex-row flex-wrap ms-md-auto">
+
+            {{ if isset $.Site.Params "github" }}
+            <li class="nav-item col-6 col-lg-auto">
+              <a href="https://github.com/{{ $.Site.Params.github }}" class="nav-link py-2 px-0 px-lg-2">
+                <i class="fab fa-github"></i>
+                <small class="d-lg-none ms-2">GitHub</small>
+              </a>
+            </li>
+            {{ end }}
+            
+            {{ if isset $.Site.Params "linkedin" }}
+            <li class="nav-item col-6 col-lg-auto">
+              <a href="https://www.linkedin.com/in/{{ $.Site.Params.linkedin }}" class="nav-link py-2 px-0 px-lg-2">
+                <i class="fa-brands fa-linkedin"></i>
+                <small class="d-lg-none ms-2">LinkedIn</small>
+              </a>
+            </li>
+            {{ end }}
+
+            {{ if isset $.Site.Params "x" }}
+            <li class="nav-item col-6 col-lg-auto">
+              <a href="https://x.com/{{ $.Site.Params.x }}" class="nav-link py-2 px-0 px-lg-2">
+                <i class="fa-brands fa-x-twitter"></i>
+                <small class="d-lg-none ms-2">X</small>
+              </a>
+            </li>
+            {{ end }}
+
+            {{ if isset $.Site.Params "youtube" }}
+            <li class="nav-item col-6 col-lg-auto">
+              <a href="https://www.youtube.com/@{{ $.Site.Params.youtube }}" class="nav-link py-2 px-0 px-lg-2">
+                <i class="fa-brands fa-youtube"></i>
+                <small class="d-lg-none ms-2">YouTube</small>
+              </a>
+            {{ end }}
+<!--
+            <li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
+              <div class="vr d-none d-lg-flex h-100 mx-lg-2 text-white"></div>
+              <hr class="d-lg-none my-2 text-white-50">
+            </li>
+            
+            <li class="nav-item col-6 col-lg-auto">
+              <a class="nav-link py-2 px-0 px-lg-2" onclick="toggleTheme()" style="cursor: pointer;">
+                <i class="fa-solid fa-circle-half-stroke"></i>
+                <small class="d-lg-none ms-2">Toggle Theme</small>
+              </a> 
+            </li>
+      -->      
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="flex-shrink-0">
+    <div class="mbi-background">  
+      {{- block "main" . }}
+      {{- end }} 
+    </div>  
+</main>
+
+<footer class="mt-auto mbi-footer">
+  
+  <div style="width: 100%">
+    
+    <div class="container">
+      
+      <div class="row justify-content-evenly my-4">
+        
+        <div class="col-lg-5 col-sm-10 my-4 text-center">
+          <a href="https://www.modelbased.cloud">
+            <img src="/images/MBI-LLC-Logo.svg" class="mbi-footer-logo">
+          </a>
+        </div>
+        
+        <div class="col-lg-5 col-sm-10">
+				<table class="table table-borderless contact-table">
+				<tbody>
+			  <tr>
+			  <td>
+				<p>Please get in touch. &nbsp
+					<span class="btn-outline-primary text-nowrap">
+				    <a href="https://www.modelbased.cloud/company/"  class="btn btn-outline-primary text-nowrap rounded-5 masthead-notice"> Contact us </a>
+					</span>
+					</p>
+                </td>
+			  <td>
+					<span class="btn-outline-primary text-nowrap">
+						<a href="https://outlook.office365.com/owa/calendar/MBIIntroductionMeeting@modelbased.cloud/bookings/" class="btn btn-outline-primary text-nowrap rounded-5 masthead-notice">Book a Meeting <i class="fa-solid fa-arrow-right ms-1"></i></a>
+					</span>
+				</a>			  
+			  </td>
+			  </tr>
+			  <tr>		  
+			  <td><a class="nav-link nav-item text-muted" href="/privacy/">Privacy</a> </td>	
+			  <td><a class="nav-link nav-item text-muted" href="/imprint/">Imprint</a> </td>	
+			  </tr>
+				</tbody>	 
+
+        </div>
+        
+      </div>
+      
+    </div>
+    
+  </div>
+  
+</footer>
+
+</body>
+
+</html>

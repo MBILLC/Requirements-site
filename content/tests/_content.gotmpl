@@ -1,0 +1,11 @@
+{{/* One page per ModCheck case, from data/testreport.json (tools/import_report.py). */}}
+{{ with site.Data.testreport }}
+  {{ range .cases }}
+    {{ $.AddPage (dict
+        "path" .name
+        "title" .name
+        "kind" "page"
+        "params" (dict "case" .)
+    ) }}
+  {{ end }}
+{{ end }}
