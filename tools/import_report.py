@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import re
 import shutil
 import sys
@@ -31,8 +32,40 @@ MODE_FIELDS = {
     "funnel": ("max funnel error", "tolerance"),
     "steady_state": ("endpoint_error", "endpoint_tolerance"),
     "integral_abs": ("integral_error", "integral_tolerance"),
+    "integral_signed": ("integral_error", "integral_tolerance"),
     "linear": ("lin_error", "lin_tolerance"),
 }
+
+
+def num(v):
+    """v as a finite float, else None."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def tol_text(row):
+    """The check's tolerance with what it is a fraction of, worded as ModCheck's report does:
+    one `tolerance` setting gives different absolute limits per check mode. Funnel: the funnel's
+    half-width is tolerance x the reference's range (the error is how far the result leaves the
+    funnel). Steady state: tolerance x the reference end value, floored for an end value near 0."""
+    mode, frac = row.get("check_mode"), num(row.get("tolerance"))
+    pct = f"{frac * 100:.3g} %" if frac is not None else ""
+    if mode == "funnel" and frac is not None:
+        return f"funnel \u00b1{pct} of range"
+    if mode == "steady_state":
+        atol, end = num(row.get("endpoint_tolerance")), num(row.get("ref_endpoint"))
+        if atol is None:
+            return ""
+        if frac is not None and end is not None and atol <= frac * abs(end) * (1 + 1e-6):   # the report state rounds to ~10 digits
+            return f"{atol:.4g} ({pct} of end value)"
+        return f"{atol:.4g} (floor: end value near 0)"
+    tol = num(row.get(MODE_FIELDS.get(mode, (None, None))[1]))
+    return f"{tol:.4g}" if tol is not None else ""
+
+
 LOCAL_PATH = re.compile(r"([A-Za-z]:\\|/home/|/Users/|\\\\)")
 
 
@@ -87,6 +120,7 @@ def main():
         err_key, tol_key = MODE_FIELDS.get(row.get("check_mode"), (None, None))
         row["error"] = row.get(err_key) if err_key else None
         row["tol"] = row.get(tol_key) if tol_key else None
+        row["tol_text"] = tol_text(row)
         case = cases[row["case"]]
         if row.get("solver") and "solver" not in case:
             case["solver"] = f'{row["solver"]}, rtol {row.get("solver_rtol")}'

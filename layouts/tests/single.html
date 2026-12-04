@@ -9,14 +9,14 @@
      &nbsp;|&nbsp; updated {{ $c.updated }}
      &nbsp;|&nbsp; <a href="/tests/modcheck/{{ $c.batch }}">plots in ModCheck's report ({{ $c.batch }})</a></p>
   <table class="table table-sm">
-    <thead><tr><th>Variable</th><th>Check</th><th>Error</th><th>Tolerance</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Variable</th><th>Check</th><th title="funnel: how far the result leaves the funnel (0 = inside); otherwise the absolute difference">Error</th><th>Tolerance</th><th>Verdict</th></tr></thead>
     <tbody>
     {{- range $c.checks }}
       <tr>
         <td><code>{{ .variable }}</code></td>
         <td>{{ .check_mode }}</td>
         <td>{{ if ne .error nil }}{{ printf "%.4g" .error }}{{ end }}</td>
-        <td>{{ if ne .tol nil }}{{ printf "%.4g" .tol }}{{ end }}</td>
+        <td>{{ .tol_text }}</td>
         <td>{{ .verdict }}</td>
       </tr>
     {{- end }}
