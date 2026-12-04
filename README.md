@@ -56,6 +56,11 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
   with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local paths
   from the public zip first (`--dry-run` checks and zips only).
 
+* **Exclusions.** `exclude.txt` lists classes left off the site although the documented release
+  still has them: no documentation page, and their cases are dropped from the test report (from
+  ModCheck's own pages too, with the counts). This avoids a new report run when a class is removed
+  in the library ahead of its next release. Remove an entry once no documented release has the class.
+
 ## Publishing
 
 The site is served by GitHub Pages at <https://requirements.modelbased.cloud> (Pages source

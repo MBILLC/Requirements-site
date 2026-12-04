@@ -1,0 +1,4 @@
+# Classes left off the site: documentation pages and test-report cases. A class excludes its
+# nested classes. For classes still in the documented release that should not be shown; remove
+# an entry once no documented release has the class.
+Requirements.Examples.Elementary.ViolationStatistics.YearSmooth   # misplaced, removed in MBILLC/Requirements#45

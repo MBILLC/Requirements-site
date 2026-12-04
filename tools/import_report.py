@@ -39,6 +39,7 @@ LOCAL_PATH = re.compile(r"([A-Za-z]:\\|/home/|/Users/|\\\\)")
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bundle", required=True, type=Path)
+    ap.add_argument("--exclude", type=Path, help="file of classes left off the site (exclude.txt)")
     ap.add_argument("--site", required=True, type=Path)
     a = ap.parse_args()
 
@@ -54,8 +55,14 @@ def main():
     # that names the case, else the position in case_order
     batch_text = {f.name: f.read_text(encoding="utf-8", errors="replace")
                   for f in sorted(a.bundle.glob("batch_*.html"))}
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from json2hugo import is_excluded, read_excludes
+    excluded = read_excludes(a.exclude)
+    dropped = {n for n in state["case_order"] if is_excluded(state["case_models"].get(n, ""), excluded)}
     cases = {}
     for pos, name in enumerate(state["case_order"]):
+        if name in dropped:
+            continue
         slot = state["case_slots"].get(name)
         if slot is not None:
             batch = f"batch_{slot // batch_size + 1:03d}.html"
@@ -71,6 +78,8 @@ def main():
         }
     leaks = []
     for row in state["rows"]:
+        if row.get("case") in dropped:
+            continue
         row = {k: v for k, v in row.items() if k not in DROP_FIELDS}
         for k, v in row.items():
             if isinstance(v, str) and LOCAL_PATH.search(v):
@@ -93,7 +102,7 @@ def main():
             totals[v] = totals.get(v, 0) + 1
 
     out = {"meta": meta, "totals": totals, "cases": list(cases.values()),
-           "ncases": len(cases), "nchecks": len(state["rows"])}
+           "ncases": len(cases), "nchecks": sum(totals.values())}
     (a.site / "data").mkdir(exist_ok=True)
     (a.site / "data" / "testreport.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
@@ -103,13 +112,36 @@ def main():
     dst.mkdir(parents=True)
     for f in a.bundle.glob("*.html"):
         shutil.copy2(f, dst / f.name)
+    # ModCheck's own pages list every case: drop the excluded ones from the batch pages
+    for f in sorted(dst.glob("batch_*.html")) if dropped else []:
+        t = f.read_text(encoding="utf-8")
+        for name in dropped:
+            t = re.sub(r'<div class="case-card[^"]*"><div class="case-head"><h2>%s</h2>.*?(?=<div class="case-card|</main>)'
+                       % re.escape(name), "", t, flags=re.S)
+            t = re.sub(r", %s\b|\b%s, " % (re.escape(name), re.escape(name)), "", t)
+        f.write_text(t, encoding="utf-8")
+    # and from the index: its table rows, the batch lists and the summary tiles
+    if dropped and (dst / "index.html").is_file():
+        t = (dst / "index.html").read_text(encoding="utf-8")
+        for name in dropped:
+            t = re.sub(r"<tr>(?:(?!</tr>).)*?\b%s\b(?:(?!</tr>).)*?</tr>" % re.escape(name), "", t, flags=re.S)
+            t = re.sub(r", %s\b|\b%s, " % (re.escape(name), re.escape(name)), "", t)
+        # and its summary tiles: the dropped cases and their checks out of the counts
+        gone = [r.get("verdict") for r in state["rows"] if r.get("case") in dropped]
+        less = {"cases": len(dropped), "checks": len(gone),
+                "failed": gone.count("FAIL"), "missing": gone.count("MISSING")}
+        less["passed"] = len(gone) - less["failed"] - less["missing"]
+        t = re.sub(r'(<div class="n">)(\d+)(</div><div class="label">(\w+)</div>)',
+                   lambda m: f"{m[1]}{int(m[2]) - less.get(m[4], 0)}{m[3]}", t)
+        (dst / "index.html").write_text(t, encoding="utf-8")
     if (a.bundle / "data").is_dir():
         shutil.copytree(a.bundle / "data", dst / "data")
     for f in dst.rglob("*"):
         if f.is_file() and f.suffix in (".html", ".csv") and LOCAL_PATH.search(f.read_text(encoding="utf-8", errors="replace")):
             leaks.append((None, str(f.relative_to(dst)), "local path in file"))
 
-    print(f"{len(cases)} cases, {len(state['rows'])} checks: {totals}")
+    print(f"{len(cases)} cases, {sum(totals.values())} checks: {totals}"
+          + (f"; left off (exclude list): {', '.join(sorted(dropped))}" if dropped else ""))
     if leaks:
         for l in leaks[:20]:
             print("possible local path:", l, file=sys.stderr)
