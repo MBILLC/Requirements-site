@@ -8,7 +8,7 @@ module:
       target: layouts
     - source: static
       target: static
-      excludeFiles: font-awesome/**
+      files: ['! font-awesome/**']
     - source: static/font-awesome/css
       target: static/font-awesome/css
     - source: static/font-awesome/webfonts
