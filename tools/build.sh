@@ -31,7 +31,7 @@ echo "library: $SRC at $REF"
 rm -rf library
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$REF" "$SRC" library
 
-# Documentation pages: generated with modelica-json (not yet wired in; see README).
+# Documentation pages: generated with modelica-json (tools/extract_docs.sh).
 if [[ -x tools/extract_docs.sh ]]; then
   tools/extract_docs.sh library "$REF"
 else
