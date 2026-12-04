@@ -249,7 +249,8 @@ class Linker:
         def sub(m):
             url = self.resolve(m.group(3))
             return f"{m.group(1)}={m.group(2)}{url or '#'}{m.group(2)}"
-        return re.sub(r"""(href|src)\s*=\s*(["'])modelica://([^"']*)\2""", sub, html, flags=re.I)
+        html = re.sub(r"""(href|src)\s*=\s*(["'])modelica://([^"']*)\2""", sub, html, flags=re.I)
+        return unlink_private(html)
 
     def type_link(self, typ, scope):
         """Site or MSL URL of a type name used in class `scope` (best effort lookup)."""
@@ -283,6 +284,16 @@ def read_excludes(path):
 
 def is_excluded(full, excluded):
     return any(full == e or full.startswith(e + ".") for e in excluded)
+
+
+# Links into private repositories are not shown on the public site: the anchor is replaced by
+# its text. ModCheck (the regression harness) is private.
+PRIVATE_LINK = re.compile(r"""<a\b[^>]*\bhref\s*=\s*["']https?://github\.com/MBILLC/ModCheck\b[^"']*["'][^>]*>(.*?)</a>""",
+                          re.I | re.S)
+
+
+def unlink_private(html):
+    return PRIVATE_LINK.sub(r"\1", html)
 
 
 def walk(c):
