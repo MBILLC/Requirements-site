@@ -6,8 +6,8 @@ documents. Its default engine is Modelon Impact: run the library's Impact case l
 (Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml) with ModCheck
 on a machine logged in to Impact, on the release's tag, then
 
-  tools/attach_report.py --bundle <HtmlReports> --tag v0.22.0            # check, zip, upload
-  tools/attach_report.py --bundle <HtmlReports> --tag v0.22.0 --dry-run  # check and zip only
+  tools/attach_report.py --bundle <HtmlReports> --tag v0.23.0            # check, zip, upload
+  tools/attach_report.py --bundle <HtmlReports> --tag v0.23.0 --dry-run  # check and zip only
 
 The asset is public. The script works on a copy of the bundle: it drops the fields that hold
 local paths (funnel_dir, as tools/import_report.py does) from report_state.json and the data
@@ -43,7 +43,7 @@ def strip(obj):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bundle", required=True, type=Path, help="ModCheck HtmlReports folder")
-    ap.add_argument("--tag", required=True, help="library release tag, e.g. v0.22.0")
+    ap.add_argument("--tag", required=True, help="library release tag, e.g. v0.23.0")
     ap.add_argument("--repo", default="MBILLC/Requirements")
     ap.add_argument("--dry-run", action="store_true", help="check and zip, do not upload")
     a = ap.parse_args()
