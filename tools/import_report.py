@@ -50,14 +50,23 @@ def main():
     meta = [html.unescape(p).strip() for p in re.split(r"&nbsp;\|&nbsp;", m.group(1))] if m else []
 
     batch_size = state["batch_size"]
+    # case_slots is empty in a report whose index was rebuilt; then the batch page is the one
+    # that names the case, else the position in case_order
+    batch_text = {f.name: f.read_text(encoding="utf-8", errors="replace")
+                  for f in sorted(a.bundle.glob("batch_*.html"))}
     cases = {}
-    for name in state["case_order"]:
-        slot = state["case_slots"][name]
+    for pos, name in enumerate(state["case_order"]):
+        slot = state["case_slots"].get(name)
+        if slot is not None:
+            batch = f"batch_{slot // batch_size + 1:03d}.html"
+        else:
+            batch = next((n for n, t in batch_text.items() if f'"{name}"' in t or f">{name}<" in t),
+                         f"batch_{pos // batch_size + 1:03d}.html")
         cases[name] = {
             "name": name,
             "model": state["case_models"].get(name, ""),
             "updated": state["case_updated"].get(name, ""),
-            "batch": f"batch_{slot // batch_size + 1:03d}.html",
+            "batch": batch,
             "checks": [],
         }
     leaks = []
