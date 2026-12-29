@@ -20,17 +20,20 @@ unique across the bundles (the site's case pages are /tests/<case>).
 
 The asset is public. The script works on a copy of the bundles: it drops the fields that hold
 local paths (funnel_dir, as tools/import_report.py does) from report_state.json and the data
-files, then refuses to go on if any file still contains a local path (C:\\..., /home/...,
-/Users/..., \\\\server\\...). Publishing needs the GitHub CLI (gh) with write access to the
-site repository. It creates the release report-<tag> with the zip in one step (immutable
-releases accept assets only while being created); if report-<tag> already exists the script
-stops: delete that release first to replace the report. The names of both repositories are in
-tools/library.json; this file is the same in all library sites.
+files, and shortens the path of a class file on a Modelon Impact server, which the message of a
+refused model quotes, to the part from the library's folder on. It then refuses to go on if any
+file still contains a local path (C:\\..., /home/..., /Users/..., \\\\server\\...).
+Publishing needs the GitHub CLI (gh) with write access to the site repository. It creates the
+release report-<tag> with the zip in one step (immutable releases accept assets only while being
+created); if report-<tag> already exists the script stops: delete that release first to replace the
+report. The names of both repositories are in tools/library.json; this file is the same in all
+library sites.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))   # -I leaves the scrip
 from import_report import DROP_FIELDS, LOCAL_PATH  # noqa: E402
 
 TEXT = {".html", ".json", ".csv", ".txt", ".js", ".md"}
+# where a Modelon Impact server keeps an imported library: /home/<user>/impact/local_projects/<project>/<library>/...
+SERVER_DIR = re.compile(r"/home/[\w.-]+/impact/local_projects/[\w.-]+/")
 
 
 def strip(obj):
@@ -104,6 +109,16 @@ def main():
             f.write_text(json.dumps(new, indent=1), encoding="utf-8")
             cleaned += 1
 
+    shortened = 0
+    for f in work.rglob("*"):
+        if f.is_file() and f.suffix.lower() in TEXT:
+            data = f.read_bytes()
+            text = data.decode("utf-8", errors="surrogateescape")
+            new, n = SERVER_DIR.subn("", text)
+            if n:
+                f.write_bytes(new.encode("utf-8", errors="surrogateescape"))
+                shortened += n
+
     hits = []
     for f in sorted(work.rglob("*")):
         if f.is_file() and f.suffix.lower() in TEXT:
@@ -125,7 +140,7 @@ def main():
     files = sum(1 for _ in work.rglob("*") if _.is_file())
     for name, path, ncases, nchecks, npass, pkgs in bundles:
         print(f"{name or pkgs}: {ncases} cases, {nchecks} checks, {npass} PASS  ({path})")
-    print(f"{files} files, {cleaned} JSON file(s) cleaned of local paths, "
+    print(f"{files} files, {cleaned} JSON file(s) cleaned of local paths, {shortened} server path(s) shortened, "
           f"{zpath.stat().st_size / 1e6:.1f} MB: {zpath}")
     if a.dry_run:
         return
