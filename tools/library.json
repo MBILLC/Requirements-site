@@ -1,0 +1,14 @@
+{
+  "library": "MBILLC/Requirements",
+  "site": "MBILLC/Requirements-site",
+  "version_url": "https://requirements.modelbased.cloud/version.txt",
+  "workflows": [
+    {
+      "file": "regression.yml",
+      "artifact": "regression-report-{run_number}",
+      "reports": {
+        "reports/regression_cases_requirements_impact": "Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml"
+      }
+    }
+  ]
+}

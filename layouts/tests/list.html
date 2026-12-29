@@ -4,22 +4,27 @@
   {{ .Content }}
   {{ partial "testsummary.html" . }}
   {{ with site.Data.testreport }}
-  <p><a href="/tests/modcheck/index.html">ModCheck's own report with the plots of every check</a></p>
+  {{- $several := gt (len .bundles) 1 }}
+  {{- $cases := .cases }}
+  {{- range .bundles }}
+  {{- $lib := .library }}
+  {{- if $several }}<h2 class="mt-5">{{ $lib }}</h2>{{ end }}
+  <p><a href="{{ .index }}">ModCheck's own report with the plots of every check{{ if $several }} ({{ $lib }}){{ end }}</a></p>
   <table class="table table-sm">
     <thead><tr><th>Case</th><th>Model</th><th>Checks</th><th>Verdict</th></tr></thead>
     <tbody>
-    {{- range .cases }}
+    {{- range where $cases "library" $lib }}
       {{- $model := .model }}
-      {{- $docpath := replace (strings.TrimPrefix (printf "%s." site.Params.libraryPackage) $model) "." "/" }}
       <tr>
         <td>{{ with site.GetPage (printf "/tests/%s" .name) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
-        <td>{{ with site.GetPage (printf "/docs/%s" $docpath) }}<a href="{{ .RelPermalink }}">{{ $model }}</a>{{ else }}{{ $model }} <span class="text-muted">(not in the documented release)</span>{{ end }}</td>
+        <td>{{ partial "modellink.html" (dict "case" .) }}</td>
         <td>{{ len .checks }}</td>
         <td>{{ range $k, $v := .counts }}{{ $k }} {{ $v }} {{ end }}</td>
       </tr>
     {{- end }}
     </tbody>
   </table>
+  {{- end }}
   {{ end }}
 </div>
 {{ end }}

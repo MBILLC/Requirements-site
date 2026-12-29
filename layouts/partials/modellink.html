@@ -1,0 +1,16 @@
+{{- /* A tested model: its documentation page, else (models outside the documented library,
+       such as the Tests library) its source at the release on GitHub, else its name. */ -}}
+{{- $c := .case -}}
+{{- $docpath := "" -}}
+{{- if strings.HasPrefix $c.model (printf "%s." site.Params.libraryPackage) -}}
+  {{- $docpath = replace (strings.TrimPrefix (printf "%s." site.Params.libraryPackage) $c.model) "." "/" -}}
+{{- end -}}
+{{- with and $docpath (site.GetPage (printf "/docs/%s" $docpath)) -}}
+<a href="{{ .RelPermalink }}">{{ $c.model }}</a>
+{{- else -}}
+  {{- with $c.source -}}
+<a href="{{ . }}">{{ $c.model }}</a> <span class="text-muted">(source)</span>
+  {{- else -}}
+{{ $c.model }} <span class="text-muted">(not in the documented release)</span>
+  {{- end -}}
+{{- end -}}
