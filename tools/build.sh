@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
 # Build the Requirements library site.
 #
-#   tools/build.sh [--ref TAG] [--library-src URL|PATH] [--bundle DIR] [-- hugo args...]
+#   tools/build.sh [--ref TAG] [--library-src URL|PATH] [--bundle DIR]... [-- hugo args...]
 #
 #   --ref          library tag to document (default: the latest release of MBILLC/Requirements)
 #   --library-src  where to clone the library from (default: https://github.com/MBILLC/Requirements.git;
 #                  a local checkout works too, its committed state at --ref is used)
-#   --bundle       ModCheck HtmlReports folder for the test report (default: none)
+#   --bundle       ModCheck HtmlReports folder for the test report, or a folder of them (one per
+#                  library); repeatable, one per case list (default: none)
 #
 # Steps: check out the library at --ref into library/, generate the documentation pages,
 # import the report bundle, run Hugo. Everything generated is git-ignored.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REF="" ; SRC="https://github.com/MBILLC/Requirements.git" ; BUNDLE=""
+REF="" ; SRC="https://github.com/MBILLC/Requirements.git" ; BUNDLES=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --ref) REF="$2"; shift 2 ;;
     --library-src) SRC="$2"; shift 2 ;;
-    --bundle) BUNDLE="$2"; shift 2 ;;
+    --bundle) BUNDLES+=(--bundle "$2"); shift 2 ;;
     --) shift; break ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
@@ -39,8 +40,12 @@ else
 fi
 
 rm -f data/testreport.json; rm -rf static/tests/modcheck
-if [[ -n "$BUNDLE" ]]; then
-  python3 -I tools/import_report.py --bundle "$BUNDLE" --site . --exclude exclude.txt
+if [[ ${#BUNDLES[@]} -gt 0 ]]; then
+  # source links of models without a documentation page: the public repository named in hugo.yaml
+  # (params.github), at the release
+  GITHUB=$(sed -n 's/^ *github: *\([^ #]*\).*/\1/p' hugo.yaml | head -1)
+  python3 -I tools/import_report.py "${BUNDLES[@]}" --site . --exclude exclude.txt \
+    --library-dir library ${GITHUB:+--source-url "https://github.com/$GITHUB/blob/$REF"}
 fi
 
 hugo --gc --minify "$@"

@@ -1,0 +1,21 @@
+# Every hour: is there a library release that the site does not show yet? Runs site.yml, which
+# decides, publishes the test report, builds and deploys (event 'schedule' there).
+#
+# The schedule has a file of its own because GitHub disables a workflow with a schedule in a public
+# repository after 60 days without activity. GitHub does not document whether the workflow's other
+# triggers go on; in this way site.yml (dispatch, manual run) is not touched by it.
+name: release-check
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+
+permissions: {}
+
+jobs:
+  site:
+    permissions:       # the most that a job of site.yml asks for
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml

@@ -1,11 +1,16 @@
 # Build the site on every push and pull request. Deploy to GitHub Pages
-# (https://requirements.modelbased.cloud, Pages source "GitHub Actions", only from main) when
-#   * run by hand with deploy=true,
-#   * dispatched by a library release (repository_dispatch, type library-release,
-#     client_payload.ref = the tag; needs a token in the library repo), or
-#   * the daily check finds a library release newer than the one the site shows
-#     (its /version.txt) and the repository variable AUTO_DEPLOY is 'true'.
-# Without AUTO_DEPLOY the daily check only reports.
+# (Pages source "GitHub Actions", only from main) when
+#   * run by hand with deploy=true, or
+#   * a library release is newer than the one the site shows (its /version.txt) and has its test
+#     report. release-check.yml looks for it every hour; the library's test workflow can ask
+#     at once (repository_dispatch, type library-release, client_payload.ref = the tag).
+# The test report of a release is made by the library's test workflows (tools/library.json). When
+# they have succeeded on the tag with their full case lists, the job 'publish' publishes the report
+# here as the release report-<tag>, and the site is built from that. Without a report the site stays
+# as it is.
+# The repository variable AUTO_DEPLOY=false holds all this; a run by hand still deploys.
+# The decision is made by tools/release_watch.py, tested by tools/selftest_release.py.
+# This file is the same in all library sites; what differs is in tools/library.json.
 name: site
 
 on:
@@ -23,13 +28,9 @@ on:
         default: false
   repository_dispatch:
     types: [library-release]
-  schedule:
-    - cron: '17 5 * * *'
+  workflow_call:   # by release-check.yml, every hour (github.event_name is then 'schedule')
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}   # each job names what it needs
 
 concurrency:
   group: pages
@@ -38,47 +39,81 @@ concurrency:
 jobs:
   decide:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
+      build: ${{ steps.d.outputs.build }}
       deploy: ${{ steps.d.outputs.deploy }}
+      publish: ${{ steps.d.outputs.publish }}
+      require_report: ${{ steps.d.outputs.require_report }}
       ref: ${{ steps.d.outputs.ref }}
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The tag in client_payload comes from outside: it reaches the script only as an environment
+      # variable, and the script checks it before any use.
       - id: d
-        run: |
-          deploy=false; ref="${{ github.event.inputs.ref || github.event.client_payload.ref || '' }}"
-          case "${{ github.event_name }}" in
-            workflow_dispatch) if [[ "${{ inputs.deploy }}" == true ]]; then deploy=true; fi ;;
-            repository_dispatch) deploy=true ;;
-            schedule)
-              ref=$(gh release view -R MBILLC/Requirements --json tagName -q .tagName)
-              shown=$(curl -fsS https://requirements.modelbased.cloud/version.txt 2>/dev/null | head -1 || true)
-              echo "latest release $ref, site shows ${shown:-nothing}"
-              if [[ "$ref" != "$shown" ]]; then
-                if [[ "${{ vars.AUTO_DEPLOY }}" == true ]]; then deploy=true
-                else echo "::notice::Library release $ref is not on the site yet; AUTO_DEPLOY is not 'true', so not deploying"; fi
-              fi ;;
-          esac
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"; echo "ref=$ref" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.ref || inputs.ref }}
+          DEPLOY_INPUT: ${{ inputs.deploy }}
+          AUTO_DEPLOY: ${{ vars.AUTO_DEPLOY }}
+        run: python3 -I tools/release_watch.py plan
+
+  publish:
+    needs: decide
+    if: needs.decide.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # creates the release report-<tag> in this repository
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Publish the test report of the library's runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ needs.decide.outputs.ref }}
+        run: python3 -I tools/release_watch.py publish --tag "$REF"
 
   build:
-    needs: decide
-    if: github.event_name != 'schedule' || needs.decide.outputs.deploy == 'true'
+    needs: [decide, publish]
+    # 'publish' is skipped when there is nothing to publish: that must not skip the build
+    if: >-
+      !cancelled() && needs.decide.result == 'success' && needs.decide.outputs.build == 'true' &&
+      (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read       # configure-pages reads the address of the site
     env:
       HUGO_VERSION: 0.170.0
       REF: ${{ needs.decide.outputs.ref }}
+      REQUIRE_REPORT: ${{ needs.decide.outputs.require_report }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Install Hugo
         run: |
           wget -q -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb
           sudo dpkg -i ${{ runner.temp }}/hugo.deb
+      # Dart Sass 2 (2026-12-16) removed the global colour functions that Bootstrap 5.3.3's SCSS
+      # uses (red() in _functions.scss: "Undefined operation"), so the build pins the last 1.x
+      # release instead of taking whatever the snap channel has.
       - name: Install Dart Sass
-        run: sudo snap install dart-sass
+        env:
+          DART_SASS_VERSION: 1.109.0
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/dart-sass.tar.gz" \
+            "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/dart-sass.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/dart-sass" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/dart-sass/sass" --version
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 20
@@ -90,27 +125,43 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
         if: needs.decide.outputs.deploy == 'true'
+      - name: Self-test of the report tools
+        run: for t in tools/selftest_*.py; do echo "== $t"; python3 -I "$t"; done
       - name: Fetch the ModCheck report bundle of the release
-        # The bundle (modcheck-report.zip holding the HtmlReports folder) is the asset of this
-        # repository's release report-<tag> (tools/attach_report.py), else of the library release
-        # itself. Missing asset = no report.
+        # The bundle (modcheck-report.zip: one HtmlReports folder, or one folder per library, each
+        # an HtmlReports folder) is the asset of this repository's release report-<tag>
+        # (tools/attach_report.py), else of the library release itself. Missing asset = no report.
+        # import_report.py takes either layout. A deployment that follows a release needs the report
+        # (REQUIRE_REPORT): a failed download must not put a site without it online.
         run: |
-          ref="${REF:-$(gh release view -R MBILLC/Requirements --json tagName -q .tagName)}"
+          library=$(jq -r .library tools/library.json)
+          ref="${REF:-$(gh release view -R "$library" --json tagName -q .tagName 2>/dev/null || true)}"
+          if [[ -z "$ref" ]]; then   # no release yet: the default branch
+            ref=$(gh repo view "$library" --json defaultBranchRef -q .defaultBranchRef.name)
+            echo "::notice::The library has no release yet; documenting its branch $ref"
+          fi
           echo "REF=$ref" >> "$GITHUB_ENV"
           mkdir -p ${{ runner.temp }}/bundle
           if gh release download "report-$ref" -R "$GITHUB_REPOSITORY" -p modcheck-report.zip -D ${{ runner.temp }} ||
-             gh release download "$ref" -R MBILLC/Requirements -p modcheck-report.zip -D ${{ runner.temp }}; then
+             gh release download "$ref" -R "$library" -p modcheck-report.zip -D ${{ runner.temp }}; then
             unzip -q ${{ runner.temp }}/modcheck-report.zip -d ${{ runner.temp }}/bundle
-            echo "BUNDLE=$(dirname "$(find ${{ runner.temp }}/bundle -name report_state.json | head -1)")" >> "$GITHUB_ENV"
+            if find ${{ runner.temp }}/bundle -maxdepth 2 -name report_state.json | grep -q . ; then
+              echo "BUNDLE=${{ runner.temp }}/bundle" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          fi
+          if [[ "$REQUIRE_REPORT" == true ]]; then
+            echo "::error::No test report of $ref could be read: not building a site without it"
+            exit 1
           fi
       - name: Build
         env:
           HUGO_ENVIRONMENT: production
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           args=(--ref "$REF")
           [[ -n "${BUNDLE:-}" ]] && args+=(--bundle "$BUNDLE")
-          url="${{ steps.pages.outputs.base_url }}"
-          tools/build.sh "${args[@]}" -- ${url:+--baseURL "$url/"}
+          tools/build.sh "${args[@]}" -- ${BASE_URL:+--baseURL "$BASE_URL/"}
       - name: Keep the modelica-json output and the icons for inspection
         if: always()
         uses: actions/upload-artifact@v7
@@ -129,9 +180,13 @@ jobs:
           path: ./public
 
   deploy:
-    if: needs.decide.outputs.deploy == 'true'
     needs: [decide, build]
+    # a skipped 'publish' further up would skip this job too without !cancelled()
+    if: "!cancelled() && needs.build.result == 'success' && needs.decide.outputs.deploy == 'true'"
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

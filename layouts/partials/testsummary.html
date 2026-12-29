@@ -6,7 +6,17 @@
   <div class="card p-3"><div class="fs-3 fw-bold">{{ $v }}</div><div class="small text-muted">{{ $k }}</div></div>
   {{- end }}
 </div>
+{{- if gt (len .bundles) 1 }}
+<p class="small text-muted mb-1">Tested by {{ len .bundles }} case lists, one per library:</p>
+<ul class="small text-muted">
+  {{- range .bundles }}
+  <li><strong>{{ .library }}</strong>: {{ .ncases }} cases, {{ .nchecks }} checks
+    ({{ range $k, $v := .totals }}{{ $k }} {{ $v }} {{ end }}) &nbsp;|&nbsp; {{ delimit .meta " | " }}</li>
+  {{- end }}
+</ul>
+{{- else }}
 <p class="small text-muted">{{ delimit .meta " | " }}</p>
+{{- end }}
 {{- else }}
 <p>No ModCheck report bundle has been provided for this build.</p>
 {{- end }}
