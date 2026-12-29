@@ -174,6 +174,17 @@ def main():
     leak = bundle(tmp / "b" / "Leak", "Leak", [("L1", "Leak.L1", ["PASS"])], "source: C:\\Users\\me\\lib")
     r, _ = dry_run("--bundle", lib, "--bundle", leak)
     check(r.returncode != 0 and "local path" in r.stderr, "attach: refuses a local path in one bundle")
+    server = "/home/jovyan/impact/local_projects/project_0/"
+    refused = f"<p>refused as expected: ...in file '{server}Srv/PID.mo': Assertion failed: N = -10</p>"
+    srv = bundle(tmp / "b" / "Srv", "Srv", [("S1", "Srv.S1", ["PASS"])], "source: impact", refused)
+    r, zs = dry_run("--bundle", srv)
+    page = zs.read("index.html").decode() if zs else ""
+    check(r.returncode == 0 and "in file 'Srv/PID.mo': Assertion failed: N = -10" in page and "/home/" not in page,
+          f"attach: a class file on the Impact server is named from its library on ({r.stderr.strip()[-200:]})")
+    other = bundle(tmp / "b" / "Other", "Other", [("O1", "Other.O1", ["PASS"])], "source: impact",
+                   refused + "<p>/home/someone/impact/secret.txt</p>")
+    r, _ = dry_run("--bundle", other)
+    check(r.returncode != 0 and "1 local path" in r.stderr, "attach: refuses any other path next to it")
     dup = bundle(tmp / "b" / "Dup", "Dup", [("T1", "Dup.T1", ["PASS"])], "source: impact")
     r, _ = dry_run("--bundle", tests, "--bundle", dup)
     check(r.returncode != 0 and "T1" in r.stderr, "attach: refuses a case name in two bundles")
