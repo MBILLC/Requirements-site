@@ -32,15 +32,19 @@ menus:
       name: Test report
       url: /tests/
       weight: 2
+    - identifier: credibility
+      name: Credibility report
+      url: /credibility/
+      weight: 3
     - identifier: releases
       name: Releases
       url: https://github.com/MBILLC/Requirements/releases
-      weight: 3
+      weight: 4
     - identifier: license
       name: License
       url: /license/
-      weight: 4
+      weight: 5
     - identifier: mbi
       name: modelbased.cloud
       url: https://www.modelbased.cloud/libraries/
-      weight: 5
+      weight: 6

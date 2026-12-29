@@ -6,6 +6,7 @@
   <p>
     <a class="btn btn-primary rounded-5 me-2" href="/docs/">Documentation</a>
     <a class="btn btn-outline-primary rounded-5 me-2" href="/tests/">Test report</a>
+    {{ if site.Data.credibility }}<a class="btn btn-outline-primary rounded-5 me-2" href="/credibility/">Credibility report</a>{{ end }}
     <a class="btn btn-outline-primary rounded-5 me-2" href="https://github.com/{{ site.Params.github }}">Source on GitHub</a>
     {{ with $lib.version }}<a class="btn btn-outline-primary rounded-5" href="https://github.com/{{ site.Params.github }}/releases/tag/v{{ . }}">Release v{{ . }}</a>{{ end }}
   </p>
@@ -13,6 +14,13 @@
 
   <h2 class="mt-5">Test report</h2>
   {{ partial "testsummary.html" . }}
+
+  {{ if site.Data.credibility }}
+  <h2 class="mt-5">Credibility report</h2>
+  <p>Verification evidence for the library's classes: every claim, the tests that establish it, and the
+     verdict. <a href="/credibility/">Read the report</a></p>
+  {{ partial "credibilitysummary.html" . }}
+  {{ end }}
 
   <h2 class="mt-5">Documentation</h2>
   {{ with site.GetPage "/docs" }}
