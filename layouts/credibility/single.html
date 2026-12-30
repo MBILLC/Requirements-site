@@ -1,0 +1,45 @@
+{{ define "main" }}
+{{- /* The library's credibility report, from data/credibility.json (tools/import_credibility.py). */ -}}
+{{ $page := . }}
+<div class="container py-5">
+  <h1>{{ .Title }}</h1>
+  {{ .Content }}
+  {{ partial "credibilitysummary.html" . }}
+  {{ with site.Data.credibility }}
+  <style>{{ .css | safeCSS }}
+    .cr-report h2, .cr-report h3, .cr-report h4 { scroll-margin-top: 5rem; }
+    .cr-report .cr-wide { overflow-x: auto; }
+    .cr-report .rd-tbl td { overflow-wrap: anywhere; }
+    .cr-report .rd-tbl { width: 100%; }
+    .cr-report .rd-tbl td { background: #fff; }
+    .cr-report .rd-kpi > div > div { border: 0; padding: 0; background: none; min-width: 0; }
+    .cr-report details { margin: 0 0 1rem 0; }
+    .cr-report summary { cursor: pointer; }
+    /* fold-outs in a table cell: the tests and checks of a claim */
+    .cr-report td details { margin: .25rem 0 0 0; }
+    .cr-report td details ul { margin: .25rem 0 0 0; padding-left: 1.25rem; }
+  </style>
+  <nav class="my-4" aria-label="Contents of the report">
+    <h2 class="fs-4">Contents</h2>
+    <ul class="list-unstyled">
+      {{- range where .blocks "kind" "heading" }}
+      <li style="margin-left:{{ mul (sub (int .level) 2) 1.5 }}rem"><a href="#{{ .id }}">{{ .text }}</a></li>
+      {{- end }}
+    </ul>
+  </nav>
+  <div class="cr-report rd-report rendered_html">
+    {{- range .blocks }}
+      {{- if eq .kind "heading" }}
+        {{- printf "<h%d id=%q>%s</h%d>" (int .level) .id (.text | htmlEscape) (int .level) | safeHTML }}
+      {{- else if eq .kind "markdown" }}
+        {{ $page.RenderString (dict "display" "block") .text }}
+      {{- else if gt (int (default 0 .rows)) 60 }}
+        <details><summary>Show the table ({{ sub (int .rows) 1 }} rows)</summary><div class="cr-wide">{{ .html | safeHTML }}</div></details>
+      {{- else }}
+        <div class="cr-wide">{{ .html | safeHTML }}</div>
+      {{- end }}
+    {{- end }}
+  </div>
+  {{ end }}
+</div>
+{{ end }}

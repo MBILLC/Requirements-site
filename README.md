@@ -1,7 +1,7 @@
 # Requirements-site
 
 Website of the [Requirements](https://github.com/MBILLC/Requirements) Modelica library:
-its documentation and its ModCheck test report, for one library release. Built with Hugo in
+its documentation, its ModCheck test report and its credibility report, for one library release. Built with Hugo in
 the MBI branding of [modelbased.cloud](https://www.modelbased.cloud).
 
 Status: published at <https://requirements.modelbased.cloud>.
@@ -15,6 +15,7 @@ Status: published at <https://requirements.modelbased.cloud>.
 | `layouts/` | site templates: home page, documentation pages, test report |
 | `content/tests/_content.gotmpl` | Hugo content adapter: one page per ModCheck case |
 | `tools/build.sh` | the build, used locally and in CI |
+| `tools/import_credibility.py` | imports the release's credibility report (executed notebooks) for `/credibility/` |
 | `tools/import_report.py` | imports the ModCheck `HtmlReports` bundles, one per library |
 | `tools/attach_report.py` | publishes a release's bundles as `modcheck-report.zip` of the release `report-<tag>` |
 | `tools/release_watch.py` | decides whether a library release goes online, and publishes its test report from the library's test runs |
@@ -66,6 +67,12 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
   artifact: run the case list with ModCheck on the release's tag, then publish the `HtmlReports`
   folder with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local
   paths from the public zip first (`--dry-run` checks and zips only).
+
+* **Credibility report.** The executed notebooks
+  `Resources/Notebooks/*_Credibility_Part<N>.ipynb` of the library checkout, joined into one page by
+  `import_credibility.py`: text and displayed results, without the code. It refuses notebooks with
+  errors, unexecuted cells or local paths. Releases have the notebooks since v0.24.0; the build of a
+  later release without them fails, and the site stays as it is.
 
 * **Exclusions.** `exclude.txt` lists classes left off the site although the documented release
   still has them: no documentation page, and their cases are dropped from the test report (from
