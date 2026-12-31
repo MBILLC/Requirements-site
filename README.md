@@ -55,17 +55,18 @@ Needs Hugo extended (≥ 0.126, for content adapters), git and Python 3.
   (`index.html`, `batch_NNN.html`, `data/`, `report_state.json` with schema 1). In CI they are the
   asset `modcheck-report.zip` of this repository's release `report-<tag>` (the library's releases
   are immutable, so a report made after a release cannot be attached to it), else of the library
-  release itself; a build by hand without it has no report. With one case list, as today, the zip holds the
-  bundle's files at its root; with several, one folder per library, and the test page then shows a
-  table for each. Case names must be unique across the lists (the case pages are `/tests/<case>`).
+  release itself; a build by hand without it has no report. With one case list the zip holds the
+  bundle's files at its root; with several, as here since v0.25.0, one folder per library, and the test
+  page then shows a table for each. Case names must be unique across the lists (the case pages are `/tests/<case>`).
   `import_report.py` refuses a bundle that contains local paths.
 
-  The report is made by the library's workflow `regression.yml`, which runs the case list
-  `Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml` with ModCheck on
+  The report is made by the library's workflow `regression.yml`, which runs the case lists
+  `Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml` (the examples) and
+  `Testing/Resources/ModCheck/Impact/regression_cases_testing_impact.yaml` (the tests) with ModCheck on
   a Modelon Impact server, with an API key. This site takes the report from the run's artifact (see
   *Publishing*). The artifact is kept for 10 days. By hand, for a run made elsewhere or an expired
-  artifact: run the case list with ModCheck on the release's tag, then publish the `HtmlReports`
-  folder with `tools/attach_report.py --bundle <HtmlReports> --tag <tag>`, which removes local
+  artifact: run both case lists with ModCheck on the release's tag, then publish the two `HtmlReports`
+  folders with `tools/attach_report.py --bundle <HtmlReports> --bundle <HtmlReports> --tag <tag>`, which removes local
   paths from the public zip first (`--dry-run` checks and zips only).
 
 * **Credibility report.** The executed notebooks
@@ -91,13 +92,13 @@ release it shows.
 
 The site follows a library release by itself:
 
-1. Publishing the release starts the library's `regression.yml` on the tag (about 20 minutes).
+1. Publishing the release starts the library's `regression.yml` on the tag (2 to 4 hours).
 2. This repository's workflow looks every hour for a library release newer than `/version.txt`.
    The library can also ask at once, with a `repository_dispatch` of type `library-release`
    (`client_payload.ref` = the tag), which needs a token with access to this repository there.
 3. If there is no release `report-<tag>` here yet, the workflow takes the report from a
    successful regression run on the tag and the tag's commit, checks that every enabled case of
-   the case list is in it, and publishes it as `report-<tag>`.
+   the case lists is in it, and publishes it as `report-<tag>`.
 4. It builds the site and deploys it.
 
 Until there is a complete report, the site stays as it is: a release without a test report does not
