@@ -7,7 +7,8 @@
       "file": "regression.yml",
       "artifact": "regression-report-{run_number}",
       "reports": {
-        "reports/regression_cases_requirements_impact": "Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml"
+        "reports/regression_cases_requirements_impact": "Requirements/Resources/ModCheck/Impact/regression_cases_requirements_impact.yaml",
+        "reports/regression_cases_testing_impact": "Testing/Resources/ModCheck/Impact/regression_cases_testing_impact.yaml"
       }
     }
   ]
